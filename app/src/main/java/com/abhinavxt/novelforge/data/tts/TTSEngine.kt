@@ -61,6 +61,13 @@ interface TTSEngine {
     /** Stop any in-progress speech immediately. */
     fun stop()
 
+    /**
+     * Adjusts playback volume in-place without restarting the current utterance.
+     * Used for transient audio-focus ducking. Engines without live gain control
+     * may keep this as a no-op and pick up the volume on the next utterance.
+     */
+    fun setLiveVolume(volume: Float) {}
+
     /** Release all resources. After this the engine cannot be re-used. */
     fun shutdown()
 

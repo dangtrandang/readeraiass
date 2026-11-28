@@ -37,7 +37,8 @@ import java.security.MessageDigest
 class LocalBookArchive(
     context: Context,
     private val database: AppDatabase = AppDatabase.getDatabase(context),
-    private val importer: EpubImporter = EpubImporter(context.applicationContext, database)
+    private val importer: EpubImporter = EpubImporter(context.applicationContext, database),
+    private val versionStore: com.abhinavxt.novelforge.data.storage.ChapterVersionStore? = null
 ) {
 
     private val appContext = context.applicationContext
@@ -116,7 +117,15 @@ class LocalBookArchive(
                     // Chapters without text are compared by count alone: a book
                     // restored from a backup arrives with none, and that is
                     // exactly the book this feature should be able to take in.
-                    val stored = chapterDao.getChapterById(row.id)?.content ?: return@forEachIndexed
+                    // Always compare against ORIGINAL version so translated local books can still archive.
+                    val stored = if (versionStore != null && versionStore.versionStoreEnabled) {
+                        versionStore.resolveVersion(
+                            row.id,
+                            com.abhinavxt.novelforge.data.storage.ChapterVersionKind.ORIGINAL
+                        )?.content ?: versionStore.resolveActive(row.id)?.content
+                    } else {
+                        chapterDao.getChapterById(row.id)?.content
+                    } ?: return@forEachIndexed
                     if (row.number != index + 1 || stored != texts[index]) return null
                     chars += stored.length
                 }
@@ -132,8 +141,16 @@ class LocalBookArchive(
                 fileTexts = oldTexts
             }
 
+            val useVersionStore = versionStore != null && versionStore.versionStoreEnabled
+            if (useVersionStore) {
+                versionStore!!.deleteOriginalVersionsForNovel(novelId)
+            }
             database.withTransaction {
-                chapterDao.deleteAllDownloadsForNovel(novelId)
+                if (useVersionStore) {
+                    chapterDao.clearAllDownloadedMetadataOnly(novelId)
+                } else {
+                    chapterDao.deleteAllDownloadsForNovel(novelId)
+                }
                 novelDao.markArchived(novelId, System.currentTimeMillis(), fingerprint(fileTexts))
             }
             formatting.clearFormatting(novelId)
@@ -202,12 +219,17 @@ class LocalBookArchive(
 
             val existing = rows.associateBy { it.number }
             val now = System.currentTimeMillis()
+            val useVersionStore = versionStore != null && versionStore.versionStoreEnabled
             database.withTransaction {
                 chapters.forEachIndexed { index, chapter ->
                     val number = index + 1
                     val row = existing[number]
                     if (row != null) {
-                        chapterDao.markChapterDownloaded(row.id, chapter.content, now)
+                        if (useVersionStore) {
+                            chapterDao.markChapterDownloadedMetadataOnly(row.id, now)
+                        } else {
+                            chapterDao.markChapterDownloaded(row.id, chapter.content, now)
+                        }
                     } else {
                         chapterDao.insertChapter(
                             ChapterEntity(
@@ -217,7 +239,7 @@ class LocalBookArchive(
                                 title = chapter.displayTitle,
                                 url = "local://$novelId/$number",
                                 isDownloaded = true,
-                                content = chapter.content,
+                                content = if (useVersionStore) null else chapter.content,
                                 downloadedAt = now
                             )
                         )
@@ -231,6 +253,20 @@ class LocalBookArchive(
                     totalChapters = chapters.size,
                     uri = if (rememberFile) fileUri?.toString() else null
                 )
+            }
+            if (useVersionStore) {
+                chapters.forEachIndexed { index, chapter ->
+                    val number = index + 1
+                    val chapterId = existing[number]?.id ?: "${novelId}_ch$number"
+                    versionStore!!.saveOriginal(
+                        novelId = novelId,
+                        chapterId = chapterId,
+                        title = chapter.displayTitle,
+                        content = chapter.content,
+                        provenance = com.abhinavxt.novelforge.data.storage.ChapterVersionProvenance.FRESH_INGESTION,
+                        makeActiveIfNone = true
+                    )
+                }
             }
             // Books imported before formatting existed gain it here.
             formatting.saveFormatting(novelId, book) { number ->

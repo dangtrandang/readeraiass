@@ -36,14 +36,15 @@ object TextDocumentParser {
      * Anchored to the whole line so a mid-paragraph mention never splits.
      */
     private val CHAPTER_LINE = Regex(
-        "^\\s*(?:(?:chapter|chapitre|ch\\.?|part|book|volume|vol\\.?|act)\\s*" +
+        "^\\s*(?:(?:chapter|chapitre|ch\\.?|part|book|volume|vol\\.?|act|chương|chuong|quyển|quyen|hồi|hoi)\\s*" +
                 "[0-9]+|" +
                 "(?:chapter|part|book|volume|act)\\s+" +
                 "(?:[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|" +
                 "eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|" +
                 "eighteen|nineteen|twenty|thirty|forty|fifty)|" +
-                "prologue|epilogue|foreword|afterword|interlude|prelude)" +
-                "\\b.*$",
+                "第\\s*[0-9一二三四五六七八九十百千万零两〇]+\\s*[章节回卷集部篇]|" +
+                "prologue|epilogue|foreword|afterword|interlude|prelude|lời mở đầu|ngoại truyện)" +
+                "(?:\\b|\\s|:|：|$).*$",
         RegexOption.IGNORE_CASE
     )
 

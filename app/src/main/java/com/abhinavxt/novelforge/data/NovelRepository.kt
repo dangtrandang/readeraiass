@@ -52,7 +52,9 @@ class NovelRepository(
      */
     private val restoreArchived: (suspend (novelId: String) -> Boolean)? = null,
     /** Imported books' formatting and contents. Null in tests. */
-    private val formatting: com.abhinavxt.novelforge.data.epub.BookFormattingStore? = null
+    private val formatting: com.abhinavxt.novelforge.data.epub.BookFormattingStore? = null,
+    /** Multi-version chapter store (Room metadata + Disk .txt.gz). Null in legacy unit tests. */
+    private val versionStore: com.abhinavxt.novelforge.data.storage.ChapterVersionStore? = null
 ) {
 
     private val novelDao = database.novelDao()
@@ -136,8 +138,18 @@ class NovelRepository(
         novelDao.isSourceUriInUse(uri)
 
     /** How an imported chapter looked in its EPUB; null for online chapters and plain books. */
-    /** Null for a translated chapter: the book's italics and footnotes point into the original words. */
+    /** Null for non-original (e.g. translated/rewritten) chapters: inline offsets only match original words. */
     suspend fun getChapterFormatting(chapterId: String): com.abhinavxt.novelforge.data.epub.ChapterFormatting? {
+        val store = versionStore
+        if (store != null && store.versionStoreEnabled) {
+            val active = store.resolveActive(chapterId)
+            if (active != null && active.kind != com.abhinavxt.novelforge.data.storage.ChapterVersionKind.ORIGINAL &&
+                active.kind != com.abhinavxt.novelforge.data.storage.ChapterVersionKind.UNVERIFIED_ACTIVE
+            ) {
+                return null
+            }
+            return formatting?.getFormatting(chapterId)
+        }
         val original = database.translationDao().getOriginal(chapterId)
         if (original != null && chapterDao.getChapterById(chapterId)?.content?.hashCode() == original.translatedHash) return null
         return formatting?.getFormatting(chapterId)
@@ -180,12 +192,17 @@ class NovelRepository(
             updateDao.deleteForNovel(novelId)               // Phase 6: updates feed rows
             database.translationDao().deleteOriginals(novelId)
             database.translationDao().deleteGlossary(novelId)
+            codexDao.clearNames(novelId)
+            codexDao.clearScanInfo(novelId)
+            database.textReplacementDao().deleteForNovel(novelId)
+            database.downloadQueueDao().deleteForNovel(novelId)
         }
     }
 
-    /** What a removal does outside the database: formatting files and the widget hook. */
+    /** What a removal does outside the database: formatting files, version disk files, and the widget hook. */
     suspend fun cleanupAfterRemoval(novelId: String) {
         formatting?.clearAll(novelId)
+        versionStore?.deleteNovelVersions(novelId)
         // Widget hook — if the removed novel was the widget's novel, the
         // callback will clear the widget. If not, it re-picks the most
         // recent progress. Either way, widget stays consistent.
@@ -249,11 +266,26 @@ class NovelRepository(
         return try {
             val content = fetchChapterContent(novelId, chapterUrl)
             if (content != null) {
-                chapterDao.markChapterDownloaded(
-                    chapterId = chapterId,
-                    content = content,
-                    downloadedAt = System.currentTimeMillis()
-                )
+                val now = System.currentTimeMillis()
+                val store = versionStore
+                if (store != null && store.versionStoreEnabled) {
+                    val title = chapterDao.getChapterById(chapterId)?.title
+                    store.saveOriginal(
+                        novelId = novelId,
+                        chapterId = chapterId,
+                        title = title,
+                        content = content,
+                        provenance = com.abhinavxt.novelforge.data.storage.ChapterVersionProvenance.FRESH_INGESTION,
+                        makeActiveIfNone = true
+                    )
+                    chapterDao.markChapterDownloadedMetadataOnly(chapterId, now)
+                } else {
+                    chapterDao.markChapterDownloaded(
+                        chapterId = chapterId,
+                        content = content,
+                        downloadedAt = now
+                    )
+                }
                 true
             } else {
                 false
@@ -469,7 +501,8 @@ class NovelRepository(
         endOffset: Int,
         selectedText: String,
         color: String = "YELLOW",
-        note: String? = null
+        note: String? = null,
+        versionId: String? = null
     ): Long {
         val highlight = HighlightEntity(
             novelId = novelId,
@@ -481,7 +514,8 @@ class NovelRepository(
             endOffset = endOffset,
             selectedText = selectedText,
             color = color,
-            note = note
+            note = note,
+            versionId = versionId
         )
         return highlightDao.insertHighlight(highlight)
     }
@@ -584,15 +618,29 @@ class NovelRepository(
     /** The book's language tag for hyphenation, or null for the device's. */
     suspend fun getBookLanguage(novelId: String): String? = novelDao.getLanguage(novelId)
 
-    /** Chapter id → stored title for chapters of the book: what translation and restoring change. */
-    suspend fun getStoredChapterTitles(novelId: String): Map<String, String> =
-        chapterDao.getChaptersForNovel(novelId).first().associate { it.id to it.title }
+    /** Chapter id → stored active title for chapters of the book. */
+    suspend fun getStoredChapterTitles(novelId: String): Map<String, String> {
+        val base = chapterDao.getChaptersForNovel(novelId).first().associate { it.id to it.title }
+        val active = versionStore?.getActiveTitlesForNovel(novelId).orEmpty()
+        return if (active.isEmpty()) base else base + active
+    }
 
-    /** A chapter's stored title, or null when the chapter isn't stored. */
-    suspend fun getChapterTitle(chapterId: String): String? = chapterDao.getChapterById(chapterId)?.title
+    /** A chapter's active title, or null when the chapter isn't stored. */
+    suspend fun getChapterTitle(chapterId: String): String? {
+        val store = versionStore
+        if (store != null && store.versionStoreEnabled) {
+            store.resolveActive(chapterId)?.title?.takeIf { it.isNotBlank() }?.let { return it }
+        }
+        return chapterDao.getChapterById(chapterId)?.title
+    }
 
     /** Chapter id → translated title, for chapters whose title was translated. */
     suspend fun getTranslatedTitles(novelId: String): Map<String, String> {
+        val store = versionStore
+        if (store != null && store.versionStoreEnabled) {
+            val active = store.getActiveTitlesForNovel(novelId)
+            if (active.isNotEmpty()) return active
+        }
         val dao = database.translationDao()
         return dao.getOriginals(novelId).filter { it.originalTitle != null }
             .mapNotNull { original -> dao.getTitle(original.chapterId)?.let { original.chapterId to it } }
@@ -601,7 +649,8 @@ class NovelRepository(
 
     /** Downloaded chapters (all, or only after [afterNumber]) and their text length. */
     suspend fun getDownloadedLengths(novelId: String, afterNumber: Int = Int.MIN_VALUE) =
-        chapterDao.getDownloadedLengths(novelId, afterNumber)
+        versionStore?.getActiveLengthsAfter(novelId, afterNumber)
+            ?: chapterDao.getDownloadedLengths(novelId, afterNumber)
 
     suspend fun setBookLanguage(novelId: String, language: String?) = novelDao.setLanguage(novelId, language)
 
@@ -647,7 +696,8 @@ class NovelRepository(
         val days = Recap.daysAway(progress.lastReadAt, now)
         if (days < Recap.AWAY_DAYS) return null
         val to = progress.currentChapterNumber
-        val texts = chapterDao.getStoredTexts(progress.novelId, to - Recap.CHAPTERS_BACK + 1, to)
+        val texts = versionStore?.getStoredTexts(progress.novelId, to - Recap.CHAPTERS_BACK + 1, to)
+            ?: chapterDao.getStoredTexts(progress.novelId, to - Recap.CHAPTERS_BACK + 1, to)
         val current = texts.firstOrNull { it.number == to }?.content
         val recap = RecapData(
             daysAway = days,
@@ -897,10 +947,39 @@ class NovelRepository(
         return progressDao.getMostRecentProgress()
     }
 
+    /**
+     * Resolves the active version of a stored chapter via [ChapterContentResolver]
+     * (no network fetch). Returns null if the chapter is not stored locally.
+     */
+    suspend fun resolveActiveChapterContent(chapterId: String): com.abhinavxt.novelforge.data.storage.ResolvedChapterContent? {
+        val store = versionStore
+        if (store != null) {
+            return store.resolveActive(chapterId)
+        }
+        val ch = chapterDao.getChapterById(chapterId) ?: return null
+        val content = ch.content ?: return null
+        return com.abhinavxt.novelforge.data.storage.ResolvedChapterContent(
+            chapterId = ch.id,
+            novelId = ch.novelId,
+            versionId = null,
+            kind = com.abhinavxt.novelforge.data.storage.ChapterVersionKind.UNVERIFIED_ACTIVE,
+            title = ch.title,
+            content = content,
+            sha256 = null,
+            fromLegacyFallback = true
+        )
+    }
+
+    suspend fun listChapterVersions(chapterId: String): List<com.abhinavxt.novelforge.data.storage.ChapterVersionInfo> =
+        versionStore?.listVersions(chapterId).orEmpty()
+
+    suspend fun setActiveChapterVersion(chapterId: String, versionId: String): Boolean =
+        versionStore?.setActiveVersion(chapterId, versionId) ?: false
+
     suspend fun getChapterContent(novelId: String, chapterId: String, chapterUrl: String): String? {
-        val downloadedChapter = chapterDao.getChapterById(chapterId)
-        if (downloadedChapter?.isDownloaded == true && downloadedChapter.content != null) {
-            return downloadedChapter.content
+        val resolved = resolveActiveChapterContent(chapterId)
+        if (resolved != null) {
+            return resolved.content
         }
 
         // An archived book has no source to fetch from; its text is in its
@@ -909,7 +988,7 @@ class NovelRepository(
         // them. The reader checks first so it can show progress and handle
         // a missing file; this is the fallback for everything else.
         if (restoreArchived != null && isArchived(novelId) && restoreArchived.invoke(novelId)) {
-            return chapterDao.getChapterById(chapterId)?.content
+            return resolveActiveChapterContent(chapterId)?.content
         }
 
         return fetchChapterContent(novelId, chapterUrl)
@@ -1062,7 +1141,7 @@ class NovelRepository(
     suspend fun searchDownloadedContent(rawQuery: String): List<com.abhinavxt.novelforge.data.database.ChapterSearchResult> {
         val ftsQuery = toFtsMatchQuery(rawQuery) ?: return emptyList()
         return try {
-            chapterDao.searchChapterContent(ftsQuery)
+            versionStore?.searchActiveContent(ftsQuery) ?: chapterDao.searchChapterContent(ftsQuery)
         } catch (e: Exception) {
             // Defense in depth: any residual MATCH syntax issue is a
             // "no results", never a crash.
@@ -1072,14 +1151,11 @@ class NovelRepository(
     }
 
     /**
-     * Local-only chapter content read (no network fallback), for
-     * turning a search hit into a jump-to-paragraph target. Search
-     * results are downloaded chapters by definition, so this should
-     * never miss; returns null defensively if the download was
-     * deleted between search and tap.
+     * Local-only chapter content read (no network fallback), routed through
+     * [ChapterContentResolver] for search jump-to-paragraph, Codex, TTS, and Export.
      */
     suspend fun getDownloadedChapterContent(chapterId: String): String? {
-        return chapterDao.getChapterById(chapterId)?.content
+        return resolveActiveChapterContent(chapterId)?.content
     }
 
     private fun toFtsMatchQuery(raw: String): String? {
@@ -1131,7 +1207,8 @@ class NovelRepository(
     ): List<com.abhinavxt.novelforge.data.database.CodexMention> {
         val phrase = com.abhinavxt.novelforge.data.codex.CodexEngine.toPhraseQuery(name)
         return try {
-            codexDao.getMentions(novelId, phrase, maxChapterNumber)
+            versionStore?.getActiveMentions(novelId, phrase, maxChapterNumber)
+                ?: codexDao.getMentions(novelId, phrase, maxChapterNumber)
         } catch (e: Exception) {
             Logger.e("Codex mention lookup failed for \"$name\": ${e.message}")
             emptyList()
@@ -1150,7 +1227,8 @@ class NovelRepository(
     ): List<Int> {
         val phrase = com.abhinavxt.novelforge.data.codex.CodexEngine.toPhraseQuery(name)
         return try {
-            codexDao.getMentionChapterNumbers(novelId, phrase, maxChapterNumber)
+            versionStore?.getActiveMentionChapterNumbers(novelId, phrase, maxChapterNumber)
+                ?: codexDao.getMentionChapterNumbers(novelId, phrase, maxChapterNumber)
         } catch (e: Exception) {
             Logger.e("Codex chapter lookup failed for \"$name\": ${e.message}")
             emptyList()

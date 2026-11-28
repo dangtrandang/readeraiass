@@ -91,18 +91,22 @@ object EpubExporter {
                     zip.closeEntry()
                 }
 
+                val exportedTitles = mutableListOf<String>()
                 downloaded.forEachIndexed { idx, chapter ->
-                    // One chapter's text in memory at a time.
-                    val content = repository.getDownloadedChapterContent(chapter.id) ?: ""
+                    // One chapter's active version in memory at a time (content + matching active title).
+                    val resolved = repository.resolveActiveChapterContent(chapter.id)
+                    val activeTitle = resolved?.title?.takeIf { it.isNotBlank() } ?: chapter.title
+                    val content = resolved?.content ?: ""
+                    exportedTitles.add(activeTitle)
                     writeText(
                         zip,
                         "OEBPS/${chapterFileName(idx)}",
-                        chapterXhtml(chapter.title, content)
+                        chapterXhtml(activeTitle, content)
                     )
                 }
 
-                writeText(zip, "OEBPS/nav.xhtml", navXhtml(novel.title, downloaded.map { it.title }))
-                writeText(zip, "OEBPS/toc.ncx", tocNcx(novelId, novel.title, downloaded.map { it.title }))
+                writeText(zip, "OEBPS/nav.xhtml", navXhtml(novel.title, exportedTitles))
+                writeText(zip, "OEBPS/toc.ncx", tocNcx(novelId, novel.title, exportedTitles))
                 writeText(
                     zip, "OEBPS/content.opf",
                     contentOpf(

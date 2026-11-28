@@ -95,7 +95,10 @@ data class ReaderChapterData(
     val isLastChapter: Boolean,
     val savedParagraphIndex: Int = 0,  // Which paragraph user was reading
     /** The book's own formatting, for imported EPUBs that kept it. */
-    val formatting: ReaderFormatting? = null
+    val formatting: ReaderFormatting? = null,
+    /** Active version identity from ChapterContentResolver (null for unmigrated/network chapters). */
+    val activeVersionId: String? = null,
+    val activeVersionKind: com.abhinavxt.novelforge.data.storage.ChapterVersionKind? = null
 )
 
 sealed interface ReaderUiState {
@@ -134,6 +137,27 @@ class ReaderViewModel(
 
     /** Why a chapter is showing untranslated, once per failure. */
     val translationErrors = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+    private val _availableVersions =
+        MutableStateFlow<List<com.abhinavxt.novelforge.data.storage.ChapterVersionInfo>>(emptyList())
+    val availableVersions: StateFlow<List<com.abhinavxt.novelforge.data.storage.ChapterVersionInfo>> =
+        _availableVersions.asStateFlow()
+
+    /**
+     * Switches the active version of the current chapter and reloads it.
+     * Caller (e.g. ReaderScreen) passes [onBeforeSwitch] to stop TTS cleanly per MVP spec.
+     */
+    fun switchChapterVersion(versionId: String, onBeforeSwitch: () -> Unit = {}) {
+        onBeforeSwitch()
+        viewModelScope.launch {
+            val switched = repository.setActiveChapterVersion(currentChapterId, versionId)
+            if (switched) {
+                prefetcher?.invalidate(currentChapterId)
+                shouldRestorePosition = false
+                loadChapter()
+            }
+        }
+    }
 
     /**
      * [content], translated first when the book is set to translate. A failed translation shows the
@@ -585,12 +609,17 @@ class ReaderViewModel(
                         0
                     }
 
+                    val resolvedMeta = repository.resolveActiveChapterContent(currentChapterId)
+                    _availableVersions.value = repository.listChapterVersions(currentChapterId)
+                    val resolvedTitle = resolvedMeta?.title?.takeIf { it.isNotBlank() }
+                        ?: currentChapter?.title ?: "Chapter"
+
                     val chapterData = ReaderChapterData(
                         novelId = novelId,
                         novelTitle = novelTitle,
                         novelCoverUrl = novelCoverUrl,
                         chapterId = currentChapterId,
-                        chapterTitle = currentChapter?.title ?: "Chapter",
+                        chapterTitle = resolvedTitle,
                         chapterNumber = currentChapter?.number ?: (currentIndex + 1).coerceAtLeast(1),
                         content = content,
                         paragraphs = paragraphs,
@@ -600,7 +629,9 @@ class ReaderViewModel(
                         isFirstChapter = isFirst,
                         isLastChapter = isLast,
                         savedParagraphIndex = savedParagraphIndex,
-                        formatting = loadFormatting(currentChapterId, paragraphs)
+                        formatting = loadFormatting(currentChapterId, paragraphs),
+                        activeVersionId = resolvedMeta?.versionId,
+                        activeVersionKind = resolvedMeta?.kind
                     )
 
                     _uiState.value = ReaderUiState.Success(
@@ -1012,7 +1043,8 @@ class ReaderViewModel(
                     startOffset = startOffset,
                     endOffset = endOffset,
                     selectedText = selectedText,
-                    color = color
+                    color = color,
+                    versionId = chapter.activeVersionId
                 )
                 Logger.d("Highlight added: Ch.${chapter.chapterNumber}, para $paragraphIndex [$startOffset:$endOffset]")
                 _highlightSavedEvent.trySend(Unit)

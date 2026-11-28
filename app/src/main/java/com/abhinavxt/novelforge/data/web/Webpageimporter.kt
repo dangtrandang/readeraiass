@@ -25,7 +25,12 @@ import java.util.UUID
  * extracted before anything touches the database, and confirming does
  * not re-fetch the page.
  */
-class WebPageImporter(private val context: Context) {
+class WebPageImporter(
+    private val context: Context,
+    private val versionStore: com.abhinavxt.novelforge.data.storage.ChapterVersionStore? =
+        (context.applicationContext as? com.abhinavxt.novelforge.NovelReaderApplication)
+            ?.storageContainer?.chapterVersionStore
+) {
 
     private val database = AppDatabase.getDatabase(context)
     private val novelDao = database.novelDao()
@@ -96,6 +101,8 @@ class WebPageImporter(private val context: Context) {
             lastUpdatedAt = System.currentTimeMillis()
         )
 
+        val chapterContent = article.toChapterContent()
+        val useVersionStore = versionStore != null && versionStore.versionStoreEnabled
         val chapter = ChapterEntity(
             id = "${novelId}_ch1",
             novelId = novelId,
@@ -105,12 +112,22 @@ class WebPageImporter(private val context: Context) {
             // ever tries to hit the network for this chapter's content.
             url = "local://$novelId/1",
             isDownloaded = true,
-            content = article.toChapterContent(),
+            content = if (useVersionStore) null else chapterContent,
             downloadedAt = System.currentTimeMillis()
         )
 
         novelDao.insertNovel(novel)
         chapterDao.insertChapters(listOf(chapter))
+        if (useVersionStore) {
+            versionStore!!.saveOriginal(
+                novelId = novelId,
+                chapterId = chapter.id,
+                title = article.title,
+                content = chapterContent,
+                provenance = com.abhinavxt.novelforge.data.storage.ChapterVersionProvenance.FRESH_INGESTION,
+                makeActiveIfNone = true
+            )
+        }
 
         novelId
     }

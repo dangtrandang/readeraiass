@@ -4,6 +4,9 @@ import com.abhinavxt.novelforge.data.UserFacingException
 import com.abhinavxt.novelforge.data.database.ChapterOriginalEntity
 import com.abhinavxt.novelforge.data.database.GlossaryTermEntity
 import com.abhinavxt.novelforge.data.database.TranslationDao
+import com.abhinavxt.novelforge.data.storage.ChapterVersionKind
+import com.abhinavxt.novelforge.data.storage.ChapterVersionProvenance
+import com.abhinavxt.novelforge.data.storage.ChapterVersionStore
 import com.abhinavxt.novelforge.util.ParagraphSplitter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +33,7 @@ import kotlinx.coroutines.sync.withLock
 class TranslationManager(
     private val dao: TranslationDao,
     private val settings: TranslationSettings?,
+    private val versionStore: ChapterVersionStore? = null,
     private val translatorFor: (suspend (novelId: String, sample: String) -> Pair<ChapterTranslator, String>)? = null
 ) {
     /** One lock per chapter, so the reader and the background job never pay for the same chapter twice. */
@@ -51,8 +55,16 @@ class TranslationManager(
 
     suspend fun deleteTerm(id: Long) = dao.deleteTerm(id)
 
-    suspend fun isTranslated(chapterId: String, content: String): Boolean =
-        dao.getOriginal(chapterId)?.translatedHash == content.hashCode()
+    suspend fun isTranslated(chapterId: String, content: String): Boolean {
+        val store = versionStore
+        if (store != null && store.versionStoreEnabled) {
+            val active = store.resolveActive(chapterId)
+            if (active != null && !active.fromLegacyFallback) {
+                return active.kind == ChapterVersionKind.TRANSLATED
+            }
+        }
+        return dao.getOriginal(chapterId)?.translatedHash == content.hashCode()
+    }
 
     /** What to show for [content]: itself, or, in a book set to translate, its translation (made and stored on first use). */
     suspend fun forReading(novelId: String, chapterId: String, content: String): String =
@@ -62,7 +74,51 @@ class TranslationManager(
     /** Translates and stores one chapter, returning the translation. [content] is its current text. */
     suspend fun translateChapter(novelId: String, chapterId: String, content: String): String =
         locks.getOrPut(chapterId) { Mutex() }.withLock {
-        // Someone may have translated it while we waited.
+        val store = versionStore
+        if (store != null && store.versionStoreEnabled) {
+            val existingTranslated = store.resolveVersion(chapterId, ChapterVersionKind.TRANSLATED)
+            if (existingTranslated != null && !existingTranslated.fromLegacyFallback) {
+                existingTranslated.versionId?.let { store.setActiveVersion(chapterId, it) }
+                return@withLock existingTranslated.content
+            }
+            val sourceResolved = store.resolveVersion(chapterId, ChapterVersionKind.ORIGINAL)
+            val sourceText = sourceResolved?.content ?: content
+            val sourceTitle = sourceResolved?.title ?: dao.getTitle(chapterId)?.takeIf { it.isNotBlank() }
+
+            val paragraphs = ParagraphSplitter.split(sourceText)
+            if (paragraphs.isEmpty()) return@withLock sourceText
+            val glossary = dao.getGlossary(novelId).map { Term(it.source, it.target, it.note) }
+            val (translator, engine) = (translatorFor ?: ::defaultTranslator)(novelId, sourceText)
+            val reply = translator.translate(listOfNotNull(sourceTitle) + paragraphs, glossary)
+            val translatedTitle = if (sourceTitle != null) reply.paragraphs.firstOrNull()?.trim() else null
+            val translated = reply.paragraphs.drop(if (sourceTitle != null) 1 else 0).joinToString("\n\n")
+
+            dao.addTerms(reply.newTerms.map { GlossaryTermEntity(novelId = novelId, source = it.source, target = it.target, note = it.note) })
+            // Ensure ORIGINAL is preserved on disk before activating TRANSLATED; never overwrites ORIGINAL.
+            if (sourceResolved == null || sourceResolved.fromLegacyFallback) {
+                store.saveOriginal(
+                    novelId = novelId,
+                    chapterId = chapterId,
+                    title = sourceTitle,
+                    content = sourceText,
+                    provenance = ChapterVersionProvenance.FRESH_INGESTION,
+                    makeActiveIfNone = false
+                )
+            }
+            // Only activate TRANSLATED after translation succeeds completely.
+            store.saveTranslated(
+                novelId = novelId,
+                chapterId = chapterId,
+                title = translatedTitle?.takeIf { it.isNotBlank() } ?: sourceTitle,
+                content = translated,
+                engineMeta = engine,
+                provenance = ChapterVersionProvenance.AI_TRANSLATION,
+                makeActive = true
+            )
+            return@withLock translated
+        }
+
+        // Legacy fallback path (used when versionStore is disabled / rolled back or in legacy unit tests).
         val stored = dao.getContent(chapterId)
         if (stored != null && isTranslated(chapterId, stored)) return@withLock stored
         if (isTranslated(chapterId, content)) return@withLock content
@@ -71,8 +127,6 @@ class TranslationManager(
         if (paragraphs.isEmpty()) return@withLock content
         val glossary = dao.getGlossary(novelId).map { Term(it.source, it.target, it.note) }
         val (translator, engine) = (translatorFor ?: ::defaultTranslator)(novelId, content)
-        // The title goes along as the first paragraph, so the contents and the
-        // reader's top bar aren't left in the original language.
         val title = dao.getTitle(chapterId)?.takeIf { it.isNotBlank() }
         val reply = translator.translate(listOfNotNull(title) + paragraphs, glossary)
         val translatedTitle = if (title != null) reply.paragraphs.firstOrNull()?.trim() else null
@@ -93,17 +147,50 @@ class TranslationManager(
 
     /** Stored chapters of the book that aren't translated yet, in reading order. */
     suspend fun untranslatedChapters(novelId: String): List<String> {
+        val store = versionStore
+        if (store != null && store.versionStoreEnabled) {
+            val active = store.getActiveTitlesForNovel(novelId)
+            val legacyRefs = dao.getStoredChapterIds(novelId)
+            val candidateIds = (legacyRefs.map { it.id } + active.keys).distinct()
+            return candidateIds.filter { id ->
+                val resolved = store.resolveVersion(id, ChapterVersionKind.TRANSLATED)
+                resolved == null || resolved.fromLegacyFallback
+            }
+        }
         val originals = dao.getOriginals(novelId).associate { it.chapterId to it.translatedHash }
         return dao.getStoredChapterIds(novelId).filter { originals[it.id] != it.content.hashCode() }.map { it.id }
     }
 
     suspend fun translateStoredChapter(novelId: String, chapterId: String) {
-        val content = dao.getContent(chapterId) ?: return
+        val store = versionStore
+        val content = if (store != null && store.versionStoreEnabled) {
+            store.resolveVersion(chapterId, ChapterVersionKind.ORIGINAL)?.content
+                ?: store.resolveActive(chapterId)?.content
+        } else {
+            dao.getContent(chapterId)
+        } ?: return
         translateChapter(novelId, chapterId, content)
     }
 
-    /** Puts every translated chapter of the book back the way it was. Returns how many. */
+    /** Puts every translated chapter of the book back to ORIGINAL. Returns how many. */
     suspend fun restoreBook(novelId: String): Int {
+        val store = versionStore
+        if (store != null && store.versionStoreEnabled) {
+            var restored = 0
+            val activeIds = store.getActiveTitlesForNovel(novelId).keys +
+                dao.getOriginals(novelId).map { it.chapterId }
+            for (chapterId in activeIds.distinct()) {
+                val versions = store.listVersions(chapterId)
+                val active = versions.firstOrNull { it.isActive }
+                val orig = versions.firstOrNull { it.kind == ChapterVersionKind.ORIGINAL }
+                if (active != null && active.kind == ChapterVersionKind.TRANSLATED && orig != null) {
+                    if (store.setActiveVersion(chapterId, orig.versionId)) {
+                        restored++
+                    }
+                }
+            }
+            return restored
+        }
         var restored = 0
         for (original in dao.getOriginals(novelId)) {
             if (dao.getContent(original.chapterId)?.hashCode() == original.translatedHash) {

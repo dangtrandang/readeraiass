@@ -994,6 +994,8 @@ internal fun ReaderContent(
                                 } else {
                                     emptyList()
                                 },
+                                currentVersionId = if (isActiveSeg) chapter.activeVersionId else null,
+                                currentVersionKind = if (isActiveSeg) chapter.activeVersionKind else null,
                                 onAddBookmark = { idx, text ->
                                     // Acting on a peeking segment makes it
                                     // active first, so the bookmark attaches
@@ -1243,6 +1245,8 @@ private fun BookmarkableParagraph(
     searchQuery: String = "",
     activeSearchRange: IntRange? = null,
     highlights: List<HighlightEntity> = emptyList(),
+    currentVersionId: String? = null,
+    currentVersionKind: com.abhinavxt.novelforge.data.storage.ChapterVersionKind? = null,
     onAddBookmark: (Int, String) -> Unit,
     onLookupWord: (String) -> Unit,
     onAddPronunciation: (String) -> Unit = {},
@@ -1320,8 +1324,24 @@ private fun BookmarkableParagraph(
                             }
                         }
                         highlights.forEach { hl ->
+                            val isVersionCompatible = when {
+                                hl.versionId != null && currentVersionId != null -> hl.versionId == currentVersionId
+                                hl.versionId != null -> false
+                                // Legacy highlight (versionId == null): never apply offsets onto a translated/rewritten version.
+                                currentVersionKind == com.abhinavxt.novelforge.data.storage.ChapterVersionKind.TRANSLATED ||
+                                    currentVersionKind == com.abhinavxt.novelforge.data.storage.ChapterVersionKind.REWRITTEN ||
+                                    currentVersionKind == com.abhinavxt.novelforge.data.storage.ChapterVersionKind.TTS_SCRIPT -> false
+                                else -> true
+                            }
+                            if (!isVersionCompatible) return@forEach
                             val s = hl.startOffset.coerceIn(0, stored.length)
                             val e = hl.endOffset.coerceIn(s, stored.length)
+                            // Guard against shifted offsets on legacy anchors without deleting the highlight.
+                            if (hl.versionId == null && hl.selectedText.isNotEmpty() &&
+                                stored.substring(s, e) != hl.selectedText
+                            ) {
+                                return@forEach
+                            }
                             onScreen(s, e)?.let { d ->
                                 addStyle(
                                     SpanStyle(background = getHighlightColor(hl.color)),

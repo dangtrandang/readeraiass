@@ -17,7 +17,10 @@ import java.util.UUID
  */
 class EpubImporter(
     private val context: Context,
-    private val database: AppDatabase = AppDatabase.getDatabase(context)
+    private val database: AppDatabase = AppDatabase.getDatabase(context),
+    private val versionStore: com.abhinavxt.novelforge.data.storage.ChapterVersionStore? =
+        (context.applicationContext as? com.abhinavxt.novelforge.NovelReaderApplication)
+            ?.storageContainer?.chapterVersionStore
 ) {
 
     private val novelDao = database.novelDao()
@@ -301,7 +304,8 @@ class EpubImporter(
             archivedAt = if (archived) now else null
         )
 
-        // Step 5: Create chapter entities (with content already stored)
+        // Step 5: Create chapter entities
+        val useVersionStore = !archived && versionStore != null && versionStore.versionStoreEnabled
         val chapterEntities = epub.chapters.map { chapter ->
             ChapterEntity(
                 id = "${novelId}_ch${chapter.order}",
@@ -312,14 +316,26 @@ class EpubImporter(
                 // An archived import keeps the row — numbering, title, and
                 // a place for bookmarks to point — but not the text.
                 isDownloaded = !archived,
-                content = if (archived) null else chapter.content,
+                content = if (archived || useVersionStore) null else chapter.content,
                 downloadedAt = if (archived) null else now
             )
         }
 
-        // Step 6: Save to database
+        // Step 6: Save to database (+ Disk ORIGINAL versions when versionStore is active)
         novelDao.insertNovel(novelEntity)
         chapterDao.insertChapters(chapterEntities)
+        if (useVersionStore) {
+            for (chapter in epub.chapters) {
+                versionStore!!.saveOriginal(
+                    novelId = novelId,
+                    chapterId = "${novelId}_ch${chapter.order}",
+                    title = chapter.displayTitle,
+                    content = chapter.content,
+                    provenance = com.abhinavxt.novelforge.data.storage.ChapterVersionProvenance.FRESH_INGESTION,
+                    makeActiveIfNone = true
+                )
+            }
+        }
         // Formatting and pictures go with the text; the contents list goes
         // with the chapter list, which an archived import keeps too.
         if (!archived) formatting.saveFormatting(novelId, epub) { number -> "${novelId}_ch$number" }

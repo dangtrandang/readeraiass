@@ -74,14 +74,20 @@ class GoogleTTSEngine(private val context: Context) : TTSEngine, TextToSpeech.On
         if (isNonStandardEngine()) {
             Logger.d(TAG, "Non-standard engine, skipping setLanguage")
         } else {
-            val result = tts?.setLanguage(Locale.US)
-            if (result == TextToSpeech.LANG_MISSING_DATA ||
-                result == TextToSpeech.LANG_NOT_SUPPORTED
+            val defaultLocale = Locale.getDefault()
+            val defaultResult = tts?.setLanguage(defaultLocale)
+            if (defaultResult == TextToSpeech.LANG_MISSING_DATA ||
+                defaultResult == TextToSpeech.LANG_NOT_SUPPORTED
             ) {
-                Logger.e(TAG, "Language not supported")
-                isReady = false
-                initOnError?.invoke("English language not supported by TTS engine")
-                return
+                val fallbackResult = tts?.setLanguage(Locale.US)
+                if (fallbackResult == TextToSpeech.LANG_MISSING_DATA ||
+                    fallbackResult == TextToSpeech.LANG_NOT_SUPPORTED
+                ) {
+                    Logger.w(
+                        TAG,
+                        "Neither default locale ($defaultLocale) nor en-US reported supported; keeping engine default voice"
+                    )
+                }
             }
         }
 
@@ -329,12 +335,15 @@ class GoogleTTSEngine(private val context: Context) : TTSEngine, TextToSpeech.On
 
     private fun loadAvailableVoices() {
         tts?.voices?.let { voices ->
+            val preferredLang = Locale.getDefault().language
             cachedVoices = if (isNonStandardEngine()) {
                 voices.sortedBy { it.name }
             } else {
-                voices.filter { it.locale.language == "en" }
+                voices.filter { it.locale.language.isNotBlank() }
                     .sortedWith(
-                        compareBy<Voice> { it.locale.displayCountry }
+                        compareBy<Voice> { voiceLanguagePriority(it.locale.language, preferredLang) }
+                            .thenBy { it.locale.displayLanguage }
+                            .thenBy { it.locale.displayCountry }
                             .thenBy { it.isNetworkConnectionRequired }  // local first
                             .thenBy { extractVariantCode(it.name) }
                     )
@@ -346,6 +355,13 @@ class GoogleTTSEngine(private val context: Context) : TTSEngine, TextToSpeech.On
 
         // Restore current voice
         currentVoice = tts?.voice
+    }
+
+    private fun voiceLanguagePriority(language: String, preferredLang: String): Int = when {
+        language.equals(preferredLang, ignoreCase = true) -> 0
+        language.equals("vi", ignoreCase = true) -> 1
+        language.equals("en", ignoreCase = true) -> 2
+        else -> 3
     }
 
     private fun setupUtteranceListener() {

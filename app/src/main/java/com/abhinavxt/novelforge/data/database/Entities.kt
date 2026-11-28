@@ -267,7 +267,9 @@ data class HighlightEntity(
     val color: String = "YELLOW",   // HighlightColor enum name
 
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    /** Version ID this highlight was anchored on; null for pre-M2 legacy highlights. */
+    val versionId: String? = null
 )
 
 /**

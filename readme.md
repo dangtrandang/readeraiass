@@ -1,4 +1,30 @@
-# NovelForge
+# ReaderAIass (AI Novel Reader — Fork of NovelForge v2.12.0)
+
+> Bản fork từ [AbhinavXT/NovelForge](https://github.com/abhinavxt/novelforge) (v2.12.0), sử dụng NovelForge làm khung ứng dụng đọc truyện Android (Kotlin + Jetpack Compose) và tái cấu trúc từng bước sang kiến trúc **AI Novel Reader** 6 tầng (đa phiên bản chương, Browser + AI Site Analyzer, dịch Trung–Việt, biên tập theo thể loại, Novel Memory và TTS tiếng Việt nâng cao).
+
+## Tiến độ triển khai MVP
+
+- [x] **Audit & Kiến trúc đích:** Hoàn tất audit v2.12.0, 3 báo cáo deep audit (Chapter Storage, TTS Pipeline, Source/URL Import), bản đồ kiến trúc 6 tầng và kế hoạch MVP trong thư mục [`cautruc/`](cautruc/).
+  - [TARGET_ARCHITECTURE_MAP.md](cautruc/TARGET_ARCHITECTURE_MAP.md)
+  - [MVP_IMPLEMENTATION_PLAN.md](cautruc/MVP_IMPLEMENTATION_PLAN.md)
+- [x] **Milestone M0 — Nền tảng & Vá lỗi cốt lõi:**
+  - Bật Room `exportSchema = true` (xuất schema `app/schemas/`), tách DI nhẹ thành 4 container theo tầng (`StorageContainer`, `IngestionContainer`, `AiContainer`, `SpeechContainer`).
+  - Mã hóa API key AI qua `SecretVault` (`KeystoreSecretStore`, tự di chuyển an toàn từ plaintext).
+  - Vá `ReaderText.fromHtml()` cho HTML tiếng Trung (`<br>` + `<p>` lẻ, `&nbsp;`, `\u3000`), mở khóa giọng `vi-VN` trên `GoogleTTSEngine`, sửa AudioFocus ducking (không ghi đè âm lượng user / không đọc lại câu), sửa `TTSManager.stop()`, và dọn 4 bảng dữ liệu mồ côi khi xóa truyện.
+- [x] **Milestone M1 — Chapter Version Store (Room v32 + Disk `.txt.gz`):**
+  - Triển khai `DiskChapterStorage` (`.txt.gz`, ghi nguyên tử `.tmp → sync → rename`, SHA-256, dọn file mồ côi), `AudioCacheStore` (LRU), `ChapterContentResolver` (cổng đọc thống nhất có dual-read fallback), `ChapterVersionStore` (API ghi chuyên biệt `saveOriginal` / `saveTranslated` / `saveEditedVersion`, FTS4 Phương án A độc lập chỉ lập chỉ mục phiên bản active).
+  - Triển khai `ChapterStorageMigrator` chạy nền theo lô có checkpoint, resumable, bảo toàn nguyên vẹn `chapters.content` và `chapter_originals`, không gán nhầm dữ liệu legacy chưa xác minh thành `ORIGINAL`, hỗ trợ `rollback()` không xóa phiên bản ngoài migration.
+- [x] **Milestone M2 — Chuyển toàn bộ Consumer sang Version-Aware (Room v33):**
+  - Chuyển Reader (`ReaderViewModel`, `ReaderContent`), `DownloadManager`/`DownloadQueue`/`ReadChapterCleanup`, `ChapterPrefetcher`, `TranslationManager` (tạo bản `TRANSLATED` riêng, không ghi đè `ORIGINAL`), `EpubImporter`/`WebPageImporter`/`UpdateCheckerWorker`, `TextDocumentParser` (nhận diện chương Trung/Việt), `LocalBookArchive`, `TTSManager` (chuyển chương nền đọc active version + hủy `advanceJob`), `ReaderAssistant`, `Recap`, `EpubExporter`, `DatabaseCompactor` và toàn bộ truy vấn FTS/Codex sang `ChapterContentResolver` / `ChapterVersionStore`.
+  - Bổ sung `HighlightEntity.versionId` (Room v33, giữ nguyên highlight cũ như `legacy anchor` và không áp dụng lệch offset lên bản dịch).
+  - Kích hoạt `ChapterStorageMigrator` + `verifyAndRepairStorage()` chạy nền an toàn khi khởi động ứng dụng.
+- [ ] **Milestone M3:** Browser + Content Ingestion (WebView + DOM Extraction + `SiteProfile` + `JsPluginAdapter`).
+- [ ] **Milestone M4:** AI Site Analyzer & tự động sinh/xác minh `SiteProfile`.
+- [ ] **Milestone M5:** Kiểm thử tích hợp, đối chiếu SHA-256 migration, tương thích `BackupManager` và nghiệm thu MVP.
+
+---
+
+# NovelForge (Upstream)
 
 A reading app for people who actually read.
 

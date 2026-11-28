@@ -100,7 +100,7 @@ class AudioFocusHelper(
                 // Un-duck first if we were ducking. Volume restore is cheap
                 // even if we weren't actually ducked.
                 if (currentlyDucked) {
-                    ttsManager.setVolume(NORMAL_VOLUME)
+                    ttsManager.setDuckingMultiplier(NORMAL_VOLUME)
                     currentlyDucked = false
                 }
                 // Resume ONLY if we paused due to a transient loss. A
@@ -143,7 +143,7 @@ class AudioFocusHelper(
                 // Duck rather than pause. TTS continues quietly under
                 // the interruption (e.g. a nav voice direction).
                 if (!currentlyDucked) {
-                    ttsManager.setVolume(DUCK_VOLUME)
+                    ttsManager.setDuckingMultiplier(DUCK_VOLUME)
                     currentlyDucked = true
                 }
             }
@@ -195,6 +195,9 @@ class AudioFocusHelper(
             audioManager.abandonAudioFocus(focusListener)
         }
         // Reset state so next request() starts clean.
+        if (currentlyDucked) {
+            ttsManager.setDuckingMultiplier(NORMAL_VOLUME)
+        }
         pausedByFocusLoss = false
         shouldResumeOnRegain = false
         currentlyDucked = false

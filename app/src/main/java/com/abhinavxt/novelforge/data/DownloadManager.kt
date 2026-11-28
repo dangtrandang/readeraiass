@@ -77,7 +77,8 @@ private fun String.toDownloadStatus(): DownloadStatus = when (this) {
  */
 class DownloadQueue(
     private val queueDao: DownloadQueueDao,
-    private val chapterDao: ChapterDao
+    private val chapterDao: ChapterDao,
+    private val versionStore: com.abhinavxt.novelforge.data.storage.ChapterVersionStore? = null
 ) {
     sealed interface Outcome {
         data object Done : Outcome
@@ -129,7 +130,10 @@ class DownloadQueue(
     suspend fun requeueInterrupted() = queueDao.requeueInterrupted()
 
     /** Fetches one row's chapter with [fetch], saves it and drops the row, or records the failure. */
-    suspend fun attempt(row: DownloadQueueEntity, fetch: suspend (DownloadQueueEntity) -> String?): Outcome {
+    suspend fun attempt(
+        row: DownloadQueueEntity,
+        fetch: suspend (DownloadQueueEntity) -> String?
+    ): Outcome {
         queueDao.markDownloading(row.chapterId)
         val content = try {
             fetch(row)
@@ -138,7 +142,21 @@ class DownloadQueue(
         } catch (e: Exception) {
             return recordFailure(row, e.message ?: e.javaClass.simpleName)
         } ?: return recordFailure(row, "The source returned no text")
-        chapterDao.markChapterDownloaded(row.chapterId, content, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val store = versionStore
+        if (store != null && store.versionStoreEnabled) {
+            store.saveOriginal(
+                novelId = row.novelId,
+                chapterId = row.chapterId,
+                title = row.chapterTitle,
+                content = content,
+                provenance = com.abhinavxt.novelforge.data.storage.ChapterVersionProvenance.FRESH_INGESTION,
+                makeActiveIfNone = true
+            )
+            chapterDao.markChapterDownloadedMetadataOnly(row.chapterId, now)
+        } else {
+            chapterDao.markChapterDownloaded(row.chapterId, content, now)
+        }
         queueDao.delete(row.chapterId)
         return Outcome.Done
     }
@@ -182,23 +200,35 @@ fun shouldDeleteAfterReading(
     !hasHighlightOrBookmark && !isBeingRead
 
 /** Applies [shouldDeleteAfterReading] to a chapter in the database. */
-class ReadChapterCleanup(private val database: AppDatabase) {
+class ReadChapterCleanup(
+    private val database: AppDatabase,
+    private val versionStore: com.abhinavxt.novelforge.data.storage.ChapterVersionStore? = null
+) {
 
     /** Clears [chapterId]'s stored text if the rule allows; true when it did. */
     suspend fun clean(novelId: String, chapterId: String, readingChapterId: String, enabled: Boolean): Boolean {
         // The setting is checked first, so with it off nothing else is queried.
         if (!enabled) return false
         val chapters = database.chapterDao()
+        val hasNonOriginal = versionStore?.hasNonOriginalVersion(chapterId) == true
         val delete = shouldDeleteAfterReading(
             enabled = enabled,
             isLocalBook = novelId.startsWith("local_"),
             isDownloaded = chapters.isDownloaded(chapterId) == true,
-            hasTranslationOriginal = database.translationDao().hasOriginal(chapterId),
+            hasTranslationOriginal = database.translationDao().hasOriginal(chapterId) || hasNonOriginal,
             hasHighlightOrBookmark = database.highlightDao().hasHighlights(chapterId) ||
                 database.bookmarkDao().hasBookmarks(chapterId),
             isBeingRead = chapterId == readingChapterId
         )
-        if (delete) chapters.deleteDownload(chapterId)
+        if (delete) {
+            val store = versionStore
+            if (store != null && store.versionStoreEnabled) {
+                store.deleteOriginalVersion(chapterId)
+                chapters.clearDownloadedMetadataOnly(chapterId)
+            } else {
+                chapters.deleteDownload(chapterId)
+            }
+        }
         return delete
     }
 }
@@ -210,13 +240,14 @@ class ReadChapterCleanup(private val database: AppDatabase) {
 class DownloadManager(
     private val context: Context,
     database: AppDatabase,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val versionStore: com.abhinavxt.novelforge.data.storage.ChapterVersionStore? = null
 ) {
 
     private val chapterDao = database.chapterDao()
-    private val cleanup = ReadChapterCleanup(database)
+    private val cleanup = ReadChapterCleanup(database, versionStore)
     private val queueDao = database.downloadQueueDao()
-    val queue = DownloadQueue(queueDao, chapterDao)
+    val queue = DownloadQueue(queueDao, chapterDao, versionStore)
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -396,10 +427,15 @@ class DownloadManager(
     fun downloadedChapterIds(novelId: String): Flow<Set<String>> =
         chapterDao.observeDownloadedChapterIds(novelId).map { it.toSet() }
 
-    // Get downloaded chapter content
+    // Get downloaded chapter content (routes through ChapterVersionStore when active)
     suspend fun getDownloadedContent(chapterId: String): String? {
         return withContext(Dispatchers.IO) {
-            chapterDao.getChapterById(chapterId)?.content
+            val store = versionStore
+            if (store != null && store.versionStoreEnabled) {
+                store.resolveActive(chapterId)?.content
+            } else {
+                chapterDao.getChapterById(chapterId)?.content
+            }
         }
     }
 
@@ -418,14 +454,26 @@ class DownloadManager(
     // Delete a single chapter download
     suspend fun deleteChapterDownload(chapterId: String) {
         withContext(Dispatchers.IO) {
-            chapterDao.deleteDownload(chapterId)
+            val store = versionStore
+            if (store != null && store.versionStoreEnabled) {
+                store.deleteOriginalVersion(chapterId)
+                chapterDao.clearDownloadedMetadataOnly(chapterId)
+            } else {
+                chapterDao.deleteDownload(chapterId)
+            }
         }
     }
 
     // Delete all downloads for a novel
     suspend fun deleteAllDownloads(novelId: String) {
         withContext(Dispatchers.IO) {
-            chapterDao.deleteAllDownloadsForNovel(novelId)
+            val store = versionStore
+            if (store != null && store.versionStoreEnabled) {
+                store.deleteOriginalVersionsForNovel(novelId)
+                chapterDao.clearAllDownloadedMetadataOnly(novelId)
+            } else {
+                chapterDao.deleteAllDownloadsForNovel(novelId)
+            }
         }
     }
 

@@ -222,11 +222,14 @@ class TTSManager(private val context: Context) {
         val novelId: String,
         val chapterId: String,
         val chapterUrl: String,
-        val chapterNumber: Int
+        val chapterNumber: Int,
+        val versionId: String? = null
     )
 
     @Volatile
     private var session: PlaybackSession? = null
+
+    private var advanceJob: kotlinx.coroutines.Job? = null
 
     /**
      * Published so the reader, when it happens to be on screen, can
@@ -529,6 +532,7 @@ class TTSManager(private val context: Context) {
         chapterId: String? = null,
         chapterUrl: String? = null,
         chapterNumber: Int = 0,
+        versionId: String? = null,
         onComplete: (() -> Unit)? = null
     ) {
         if (!activeEngine.isReady) {
@@ -577,7 +581,7 @@ class TTSManager(private val context: Context) {
         _currentSentenceInParagraph.value = startSegment?.sentenceIndexInParagraph ?: 0
 
         session = if (novelId != null && chapterId != null) {
-            PlaybackSession(novelId, chapterId, chapterUrl.orEmpty(), chapterNumber)
+            PlaybackSession(novelId, chapterId, chapterUrl.orEmpty(), chapterNumber, versionId)
         } else {
             null
         }
@@ -608,6 +612,7 @@ class TTSManager(private val context: Context) {
         chapterId: String? = null,
         chapterUrl: String? = null,
         chapterNumber: Int = 0,
+        versionId: String? = null,
         onComplete: (() -> Unit)? = null
     ) {
         if (_shouldAutoContinue.value) {
@@ -624,6 +629,7 @@ class TTSManager(private val context: Context) {
                 chapterId = chapterId,
                 chapterUrl = chapterUrl,
                 chapterNumber = chapterNumber,
+                versionId = versionId,
                 onComplete = onComplete
             )
         }
@@ -669,7 +675,7 @@ class TTSManager(private val context: Context) {
             utteranceId = "sentence_$currentIndex",
             speed = s.speed,
             pitch = s.pitch,
-            volume = s.volume,
+            volume = (s.volume * duckingMultiplier).coerceIn(0f, 1f),
             onStart = {
                 _state.value = TTSState.PLAYING
                 // Update notification with progress
@@ -796,19 +802,26 @@ class TTSManager(private val context: Context) {
             handOffToUi()
             return
         }
+        advanceJob?.cancel()
         _state.value = TTSState.LOADING
-        managerScope.launch {
+        advanceJob = managerScope.launch {
             val next = runCatching {
                 val chapters = repo.getChaptersOnce(current.novelId)
                 val idx = chapters.indexOfFirst { it.id == current.chapterId }
                 if (idx >= 0) chapters.getOrNull(idx + 1) else null
             }.getOrNull()
 
-            val content = next?.let {
-                runCatching { repo.getDownloadedChapterContent(it.id) }.getOrNull()
+            // Route through ChapterContentResolver so background TTS always reads the active version.
+            val resolved = next?.let {
+                runCatching { repo.resolveActiveChapterContent(it.id) }.getOrNull()
             }
+            val content = resolved?.content
+            val activeTitle = resolved?.title?.takeIf { it.isNotBlank() } ?: next?.title.orEmpty()
+
+            if (!kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]!!.isActive) return@launch
 
             handler.post {
+                if (session?.chapterId != current.chapterId) return@post
                 when {
                     next == null -> {
                         Logger.d("TTSManager", "End of novel reached; stopping playback")
@@ -821,12 +834,13 @@ class TTSManager(private val context: Context) {
                     else -> speakText(
                         text = content,
                         novelTitle = nowPlayingNovelTitle,
-                        chapterTitle = next.title,
+                        chapterTitle = activeTitle,
                         coverUrl = nowPlayingCoverUrl,
                         novelId = current.novelId,
                         chapterId = next.id,
                         chapterUrl = next.url,
                         chapterNumber = next.number,
+                        versionId = resolved?.versionId,
                         onComplete = onChapterComplete
                     )
                 }
@@ -908,6 +922,8 @@ class TTSManager(private val context: Context) {
      * represents the user explicitly stopping TTS.
      */
     private fun stopPlaybackOnly() {
+        advanceJob?.cancel()
+        advanceJob = null
         cancelPendingPause()
         activeEngine.stop()
         currentIndex = 0
@@ -928,6 +944,8 @@ class TTSManager(private val context: Context) {
     }
 
     fun stop() {
+        advanceJob?.cancel()
+        advanceJob = null
         cancelPendingPause()
         cancelSleepTimerInternal()
         _sleepTimerMode.value = SleepTimerMode.NONE
@@ -940,6 +958,10 @@ class TTSManager(private val context: Context) {
         segments = emptyList()
         _state.value = TTSState.IDLE
         _shouldAutoContinue.value = false
+        session = null
+        _nowPlaying.value = null
+        lastPersistedParagraph = -1
+        duckingMultiplier = 1.0f
         nowPlayingNovelTitle = ""
         nowPlayingChapterTitle = ""
         nowPlayingCoverUrl = null
@@ -1030,6 +1052,20 @@ class TTSManager(private val context: Context) {
     fun setParagraphPause(pauseMs: Long) {
         _settings.value = _settings.value.copy(paragraphPauseMs = pauseMs.coerceIn(0L, 3000L))
         saveSettings()
+    }
+
+    @Volatile
+    private var duckingMultiplier: Float = 1.0f
+
+    /**
+     * Transient volume multiplier for audio-focus ducking.
+     * Does NOT overwrite the user's saved volume setting and does NOT restart
+     * the currently playing sentence.
+     */
+    fun setDuckingMultiplier(multiplier: Float) {
+        duckingMultiplier = multiplier.coerceIn(0f, 1f)
+        val effective = (_settings.value.volume * duckingMultiplier).coerceIn(0f, 1f)
+        activeEngine.setLiveVolume(effective)
     }
 
     fun setVolume(volume: Float) {

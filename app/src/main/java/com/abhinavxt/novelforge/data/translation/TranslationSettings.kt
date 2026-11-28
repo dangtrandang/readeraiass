@@ -1,6 +1,9 @@
 package com.abhinavxt.novelforge.data.translation
 
 import android.content.Context
+import com.abhinavxt.novelforge.data.security.SecretVault
+import com.abhinavxt.novelforge.data.security.SecretVaultFactory
+import com.abhinavxt.novelforge.util.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,12 +49,53 @@ data class TranslationConfig(
  * Translation settings. Kept in their own preferences file, which backups skip,
  * because it holds API keys.
  */
-class TranslationSettings(context: Context) {
+class TranslationSettings(
+    context: Context,
+    private val secretVault: SecretVault = SecretVaultFactory.create(context)
+) {
 
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private val _config = MutableStateFlow(load())
     val config: StateFlow<TranslationConfig> = _config.asStateFlow()
+
+    private fun secretKeyName(provider: AiProvider): String = SECRET_API_KEY_PREFIX + provider.name
+
+    /**
+     * Reads the API key for [provider] from [secretVault]. If a legacy plaintext
+     * entry still exists in [prefs], migrates it to [secretVault] and only deletes
+     * the plaintext copy after verifying the encrypted value reads back identically.
+     */
+    private fun loadApiKey(provider: AiProvider): String {
+        val secretName = secretKeyName(provider)
+        val encrypted = runCatching { secretVault.get(secretName) }.getOrNull()
+        val legacyKey = KEY_API_KEY + provider.name
+        val legacy = prefs.getString(legacyKey, null)
+
+        if (!encrypted.isNullOrBlank()) {
+            // Encrypted value is already readable; safe to remove leftover plaintext.
+            if (legacy != null) {
+                prefs.edit().remove(legacyKey).apply()
+            }
+            return encrypted
+        }
+
+        if (!legacy.isNullOrBlank()) {
+            val migrated = runCatching {
+                secretVault.put(secretName, legacy)
+                secretVault.get(secretName) == legacy
+            }.getOrDefault(false)
+
+            if (migrated) {
+                prefs.edit().remove(legacyKey).apply()
+            } else {
+                Logger.w(TAG, "SecretVault unavailable for ${provider.name}; retaining legacy key safely")
+            }
+            return legacy
+        }
+
+        return ""
+    }
 
     private fun load(): TranslationConfig {
         val provider = runCatching { AiProvider.valueOf(prefs.getString(KEY_PROVIDER, null)!!) }.getOrDefault(AiProvider.CLAUDE)
@@ -59,7 +103,7 @@ class TranslationSettings(context: Context) {
             engine = runCatching { TranslationEngine.valueOf(prefs.getString(KEY_ENGINE, null)!!) }.getOrDefault(TranslationEngine.AI),
             provider = provider,
             model = prefs.getString(KEY_MODEL + provider.name, null) ?: provider.defaultModel,
-            apiKey = prefs.getString(KEY_API_KEY + provider.name, null).orEmpty(),
+            apiKey = loadApiKey(provider),
             customUrl = prefs.getString(KEY_CUSTOM_URL, null).orEmpty(),
             targetLanguage = prefs.getString(KEY_TARGET, null) ?: "en"
         )
@@ -72,7 +116,30 @@ class TranslationSettings(context: Context) {
 
     fun setModel(model: String) = save { putString(KEY_MODEL + _config.value.provider.name, model.trim()) }
 
-    fun setApiKey(key: String) = save { putString(KEY_API_KEY + _config.value.provider.name, key.trim()) }
+    fun setApiKey(key: String) {
+        val provider = _config.value.provider
+        val trimmed = key.trim()
+        val secretName = secretKeyName(provider)
+        val legacyKey = KEY_API_KEY + provider.name
+
+        if (trimmed.isEmpty()) {
+            runCatching { secretVault.put(secretName, null) }
+            prefs.edit().remove(legacyKey).apply()
+        } else {
+            val storedEncrypted = runCatching {
+                secretVault.put(secretName, trimmed)
+                secretVault.get(secretName) == trimmed
+            }.getOrDefault(false)
+
+            if (storedEncrypted) {
+                prefs.edit().remove(legacyKey).apply()
+            } else {
+                Logger.w(TAG, "SecretVault write verification failed for ${provider.name}; falling back to prefs")
+                prefs.edit().putString(legacyKey, trimmed).apply()
+            }
+        }
+        _config.value = load()
+    }
 
     fun setCustomUrl(url: String) = save { putString(KEY_CUSTOM_URL, url.trim()) }
 
@@ -84,12 +151,14 @@ class TranslationSettings(context: Context) {
     }
 
     companion object {
+        private const val TAG = "TranslationSettings"
         /** Excluded in backup_rules.xml and data_extraction_rules.xml. */
         const val PREFS = "translation"
         private const val KEY_ENGINE = "engine"
         private const val KEY_PROVIDER = "provider"
         private const val KEY_MODEL = "model_"
         private const val KEY_API_KEY = "api_key_"
+        private const val SECRET_API_KEY_PREFIX = "translation_api_key_"
         private const val KEY_CUSTOM_URL = "custom_url"
         private const val KEY_TARGET = "target_language"
     }

@@ -66,8 +66,11 @@ class DatabaseCompactor(
     suspend fun compact(): Result = withContext(Dispatchers.IO) {
         val before = usage().fileBytes
         try {
-            // Room creates the index as `chapters_fts` (see MIGRATION_13_14).
+            // Optimize both legacy FTS4 and Method-A active-version FTS4.
             sqlite.execSQL("INSERT INTO chapters_fts(chapters_fts) VALUES('optimize')")
+            runCatching {
+                sqlite.execSQL("INSERT INTO chapter_version_fts(chapter_version_fts) VALUES('optimize')")
+            }
 
             val blocker = vacuumBlocker()
             if (blocker == null) {

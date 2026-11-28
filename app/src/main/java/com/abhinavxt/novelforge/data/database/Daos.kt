@@ -333,6 +333,17 @@ interface ChapterDao {
     @Query("UPDATE chapters SET isDownloaded = 1, content = :content, downloadedAt = :downloadedAt WHERE id = :chapterId")
     suspend fun markChapterDownloaded(chapterId: String, content: String, downloadedAt: Long)
 
+    /** Updates download metadata without mutating legacy `chapters.content` (M2). */
+    @Query("UPDATE chapters SET isDownloaded = 1, downloadedAt = COALESCE(downloadedAt, :downloadedAt) WHERE id = :chapterId")
+    suspend fun markChapterDownloadedMetadataOnly(chapterId: String, downloadedAt: Long = System.currentTimeMillis())
+
+    /** Clears download flag without mutating legacy `chapters.content` (M2). */
+    @Query("UPDATE chapters SET isDownloaded = 0, downloadedAt = NULL WHERE id = :chapterId")
+    suspend fun clearDownloadedMetadataOnly(chapterId: String)
+
+    @Query("UPDATE chapters SET isDownloaded = 0, downloadedAt = NULL WHERE novelId = :novelId")
+    suspend fun clearAllDownloadedMetadataOnly(novelId: String)
+
     @Query("DELETE FROM chapters WHERE novelId = :novelId")
     suspend fun deleteChaptersForNovel(novelId: String)
 
@@ -933,6 +944,9 @@ interface TextReplacementDao {
 
     @Query("DELETE FROM text_replacements WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("DELETE FROM text_replacements WHERE novelId = :novelId")
+    suspend fun deleteForNovel(novelId: String)
 }
 
 // ============ Vocabulary DAO ============

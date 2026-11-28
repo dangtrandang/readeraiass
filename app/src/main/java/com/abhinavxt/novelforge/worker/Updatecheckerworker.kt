@@ -113,11 +113,26 @@ class UpdateCheckerWorker(
                                     kotlinx.coroutines.delay(2000) // Throttle downloads too
                                     val content = source.getChapterContent(ch.url)
                                     if (content != null) {
-                                        chapterDao.markChapterDownloaded(
-                                            chapterId = ch.id,
-                                            content = content,
-                                            downloadedAt = System.currentTimeMillis()
-                                        )
+                                        val store = (applicationContext as? com.abhinavxt.novelforge.NovelReaderApplication)
+                                            ?.storageContainer?.chapterVersionStore
+                                        val now = System.currentTimeMillis()
+                                        if (store != null && store.versionStoreEnabled) {
+                                            store.saveOriginal(
+                                                novelId = novel.id,
+                                                chapterId = ch.id,
+                                                title = ch.title,
+                                                content = content,
+                                                provenance = com.abhinavxt.novelforge.data.storage.ChapterVersionProvenance.FRESH_INGESTION,
+                                                makeActiveIfNone = true
+                                            )
+                                            chapterDao.markChapterDownloadedMetadataOnly(ch.id, now)
+                                        } else {
+                                            chapterDao.markChapterDownloaded(
+                                                chapterId = ch.id,
+                                                content = content,
+                                                downloadedAt = now
+                                            )
+                                        }
                                     }
                                 } catch (e: Exception) {
                                     Logger.e(TAG, "Auto-download failed for ${ch.title}", e)

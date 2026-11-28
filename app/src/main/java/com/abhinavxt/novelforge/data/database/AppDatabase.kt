@@ -6,6 +6,10 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.abhinavxt.novelforge.data.storage.ChapterMigrationStateEntity
+import com.abhinavxt.novelforge.data.storage.ChapterVersionDao
+import com.abhinavxt.novelforge.data.storage.ChapterVersionEntity
+import com.abhinavxt.novelforge.data.storage.ChapterVersionFtsEntity
 
 /**
  * Schema versions are deliberately disjoint between the two builds.
@@ -40,10 +44,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ChapterOriginalEntity::class,    // NEW in v26 — text from before translation
         GlossaryTermEntity::class,       // NEW in v26 — per-book translation glossary
         DownloadQueueEntity::class,      // NEW in v28 — background chapter download queue
-        SyncRecordEntity::class          // NEW in v31 — WebDAV sync's merged state
+        SyncRecordEntity::class,         // NEW in v31 — WebDAV sync's merged state
+        ChapterVersionEntity::class,     // NEW in v32 — multi-version chapter metadata (M1)
+        ChapterVersionFtsEntity::class,  // NEW in v32 — standalone active-version FTS4 (M1)
+        ChapterMigrationStateEntity::class // NEW in v32 — resumable migration checkpoint (M1)
     ],
-    version = 31,
-    exportSchema = false
+    version = 33,
+    exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
 
@@ -64,6 +71,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun translationDao(): TranslationDao        // NEW in v26
     abstract fun downloadQueueDao(): DownloadQueueDao    // NEW in v28
     abstract fun syncDao(): SyncDao                      // NEW in v31
+    abstract fun chapterVersionDao(): ChapterVersionDao  // NEW in v32 (M1)
 
     companion object {
         @Volatile
@@ -557,6 +565,80 @@ abstract class AppDatabase : RoomDatabase() {
             )
         }
 
+        /**
+         * Migration v31 -> v32 (M1): additive-only tables for multi-version chapter
+         * metadata, standalone active-version FTS4, and resumable migration checkpoint.
+         * Leaves `chapters`, `chapters_fts`, and `chapter_originals` untouched.
+         */
+        internal val MIGRATION_31_32 = object : Migration(31, 32) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `chapter_versions` (
+                        `versionId` TEXT NOT NULL,
+                        `chapterId` TEXT NOT NULL,
+                        `novelId` TEXT NOT NULL,
+                        `kind` TEXT NOT NULL,
+                        `title` TEXT,
+                        `relativePath` TEXT NOT NULL,
+                        `sha256` TEXT NOT NULL,
+                        `charCount` INTEGER NOT NULL,
+                        `isActive` INTEGER NOT NULL,
+                        `provenance` TEXT NOT NULL,
+                        `fileState` TEXT NOT NULL,
+                        `ftsDirty` INTEGER NOT NULL,
+                        `engineMeta` TEXT,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`versionId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_chapter_versions_chapterId` ON `chapter_versions` (`chapterId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_chapter_versions_novelId` ON `chapter_versions` (`novelId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_chapter_versions_chapterId_isActive` ON `chapter_versions` (`chapterId`, `isActive`)")
+
+                db.execSQL(
+                    """
+                    CREATE VIRTUAL TABLE IF NOT EXISTS `chapter_version_fts` USING FTS4(
+                        `chapterId` TEXT NOT NULL,
+                        `novelId` TEXT NOT NULL,
+                        `versionId` TEXT NOT NULL,
+                        `content` TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `chapter_migration_state` (
+                        `id` INTEGER NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `lastProcessedChapterId` TEXT NOT NULL,
+                        `processedCount` INTEGER NOT NULL,
+                        `migratedOriginals` INTEGER NOT NULL,
+                        `migratedTranslated` INTEGER NOT NULL,
+                        `flaggedMismatchCount` INTEGER NOT NULL,
+                        `lastError` TEXT,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        /**
+         * Migration v32 -> v33 (M2): adds nullable `versionId` to `highlights` so new
+         * highlights anchor to a specific chapter version while pre-M2 highlights remain
+         * intact as legacy anchors (`versionId = NULL`).
+         */
+        internal val MIGRATION_32_33 = object : Migration(32, 33) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `highlights` ADD COLUMN `versionId` TEXT")
+            }
+        }
+
         /** The file name under the app's databases directory. */
         const val DATABASE_NAME = "novel_reader_database"
 
@@ -567,7 +649,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31)
+                    .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33)
                     // No fallbackToDestructiveMigration() — if a migration is missing,
                     // the app crashes instead of silently wiping the user's library,
                     // bookmarks, reading progress, and stats. Always write migrations.

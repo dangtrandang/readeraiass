@@ -152,6 +152,7 @@ class TextReplacementsTest {
         override suspend fun insert(rule: TextReplacementEntity) = 0L
         override suspend fun update(id: Long, novelId: String?, find: String, replace: String) = Unit
         override suspend fun delete(id: Long) = Unit
+        override suspend fun deleteForNovel(novelId: String) = Unit
     }
 
     @Test

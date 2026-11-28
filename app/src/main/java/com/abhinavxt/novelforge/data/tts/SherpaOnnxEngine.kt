@@ -694,6 +694,14 @@ class SherpaOnnxEngine(
         }
     }
 
+    override fun setLiveVolume(volume: Float) {
+        try {
+            audioTrack?.setVolume(volume.coerceIn(0f, 1f))
+        } catch (e: Exception) {
+            Logger.w(TAG, "Failed to update live AudioTrack volume", e)
+        }
+    }
+
     // ── Audio playback ───────────────────────────────────────────
 
     private suspend fun playAudio(samples: FloatArray, rate: Int, volume: Float) {

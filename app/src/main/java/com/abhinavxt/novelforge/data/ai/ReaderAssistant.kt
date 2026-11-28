@@ -29,7 +29,8 @@ sealed interface AssistantResult {
 class ReaderAssistant(
     private val settings: TranslationSettings,
     private val chapters: ChapterDao,
-    private val repository: NovelRepository
+    private val repository: NovelRepository,
+    private val versionStore: com.abhinavxt.novelforge.data.storage.ChapterVersionStore? = null
 ) {
     val isAvailable: Boolean get() = isAvailable(settings.config.value)
 
@@ -37,7 +38,9 @@ class ReaderAssistant(
         val config = settings.config.value
         if (!isAvailable(config)) return AssistantResult.NotConfigured
         // Only the recent chapters can fit the budget, so don't load a whole long book to pick from.
-        val texts = chapters.getStoredTexts(novelId, (upToChapterNumber - STORY_CHAPTERS).coerceAtLeast(1), upToChapterNumber)
+        val from = (upToChapterNumber - STORY_CHAPTERS).coerceAtLeast(1)
+        val texts = versionStore?.getStoredTexts(novelId, from, upToChapterNumber)
+            ?: chapters.getStoredTexts(novelId, from, upToChapterNumber)
         val passages = AssistantContext.storyPassages(texts, upToChapterNumber, upToParagraphIndex)
         if (passages.isEmpty()) return AssistantResult.NoText
         return ask(config, AssistantContext.STORY_SYSTEM, AssistantContext.render(passages) + "\n\nWrite the summary.")
@@ -55,7 +58,9 @@ class ReaderAssistant(
         // Few chapters, not hundreds: the first appearance and the most recent ones fill the budget anyway.
         val numbers = repository.getCodexMentionChapterNumbers(novelId, name, upToChapterNumber).distinct().sorted()
         val wanted = (numbers.take(1) + numbers.takeLast(MENTION_CHAPTERS)).distinct()
-        val texts = wanted.flatMap { chapters.getStoredTexts(novelId, it, it) }
+        val texts = wanted.flatMap { num ->
+            versionStore?.getStoredTexts(novelId, num, num) ?: chapters.getStoredTexts(novelId, num, num)
+        }
         val passages = AssistantContext.characterPassages(texts, name, upToChapterNumber, upToParagraphIndex)
         if (passages.isEmpty()) return AssistantResult.NoText
         val user = "Character: $name\n\nPassages:\n" + AssistantContext.render(passages) + "\n\nQuestion: ${question.trim()}"

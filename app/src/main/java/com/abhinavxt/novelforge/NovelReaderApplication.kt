@@ -16,6 +16,10 @@ import com.abhinavxt.novelforge.data.UpdateChecker
 import com.abhinavxt.novelforge.data.database.AppDatabase
 import com.abhinavxt.novelforge.data.tts.AudioExporter
 import com.abhinavxt.novelforge.data.tts.M4BAudiobookBuilder
+import com.abhinavxt.novelforge.di.AiContainer
+import com.abhinavxt.novelforge.di.IngestionContainer
+import com.abhinavxt.novelforge.di.SpeechContainer
+import com.abhinavxt.novelforge.di.StorageContainer
 import com.abhinavxt.novelforge.util.Logger
 import com.abhinavxt.novelforge.util.NetworkMonitor
 import com.abhinavxt.novelforge.widget.WidgetStateRepository
@@ -45,128 +49,35 @@ class NovelReaderApplication : Application(), ImageLoaderFactory {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // Database instance - created lazily
-    private val database by lazy { AppDatabase.getDatabase(this) }
+    // ── Layer-scoped DI containers (M0a) ─────────────────────────
+    val storageContainer: StorageContainer by lazy { StorageContainer(this, appScope) }
+    val ingestionContainer: IngestionContainer by lazy { IngestionContainer(this, appScope) }
+    val aiContainer: AiContainer by lazy { AiContainer(this, storageContainer) }
+    val speechContainer: SpeechContainer by lazy { SpeechContainer(this, storageContainer) }
 
-    // ── Widget cache ────────────────────────────────────────────
-    // Owned here so the repository can push updates to it. Lazy so it
-    // isn't created unless something touches it; in practice both the
-    // repository's callback and the widget itself will, on first read.
-    val widgetStateRepository by lazy { WidgetStateRepository(this) }
-
-    // ── Repository ──────────────────────────────────────────────
-    // The onProgressSaved callback is the widget integration hook. Every
-    // successful saveReadingProgress (or removeFromLibrary) will fire
-    // this, which rebuilds the widget cache from the current DB state.
-    //
-    // Wrapped in a try/catch inside the repository itself so widget-update
-    // failures never break chapter reading. The callback itself also
-    // handles its own errors internally — we're defensive in both places
-    // because widget reliability shouldn't block reading reliability.
-    /** Archives imported books and restores them from their files. */
-    val bookArchive by lazy {
-        com.abhinavxt.novelforge.data.epub.LocalBookArchive(this, database)
-    }
-
-    /** Bulk archive and database compaction, outliving any one screen. */
-    val libraryStorage by lazy {
-        com.abhinavxt.novelforge.data.LibraryStorage(
-            archive = bookArchive,
-            compactor = com.abhinavxt.novelforge.data.database.DatabaseCompactor(this, database),
-            scope = appScope
-        )
-    }
-
-    /** Imported books' formatting, pictures and contents. */
-    val bookFormatting by lazy {
-        com.abhinavxt.novelforge.data.epub.BookFormattingStore(this, database)
-    }
-
-    val repository: NovelRepository by lazy {
-        NovelRepository(
-            database = database,
-            formatting = bookFormatting,
-            restoreArchived = { novelId ->
-                bookArchive.restore(novelId) is
-                        com.abhinavxt.novelforge.data.epub.LocalBookArchive.RestoreResult.Restored
-            },
-            onProgressSaved = { _ ->
-                // The param is the novelId that just changed — we don't
-                // actually need it here because rebuildFromRepository
-                // always reads the most-recent progress from the DB.
-                // Kept in the callback signature for future callers that
-                // might want to short-circuit when the changed novel
-                // isn't the widget's current one.
-                widgetStateRepository.rebuildFromRepository(repository)
-                // Debounced sync after reading; a no-op unless sync is on.
-                com.abhinavxt.novelforge.worker.SyncScheduler.onProgressSaved(this)
-            }
-        )
-    }
-
-    // Download manager - depends on database
-    val downloadManager by lazy { DownloadManager(this, database, appScope) }
-
-    // TTS manager
-    val ttsManager by lazy { TTSManager(this) }
-
-    // Backup manager - depends on repository
-    val backupManager by lazy { BackupManager(this, repository) }
-
-    // Theme preferences
-    val themePreferences by lazy { ThemePreferences(this) }
-
-    // Pronunciation manager
-    val pronunciationManager by lazy { PronunciationManager(database.pronunciationDao()) }
-
-    // Text replacement while reading (shown text and TTS)
-    val textReplacements by lazy { TextReplacementManager(database.textReplacementDao()) }
-    val offlineDictionaries by lazy { com.abhinavxt.novelforge.data.StarDictManager(this) }
-    val readerFonts by lazy { com.abhinavxt.novelforge.data.ReaderFontManager(this) }
-
-    // Character voices for multi-speaker TTS models
-    val voiceCasting by lazy {
-        com.abhinavxt.novelforge.data.tts.VoiceCasting(this, database.codexDao(), database.translationDao())
-    }
-
-    // Translation: settings (API keys, kept out of backups) and the chapter translator
-    val translationSettings by lazy { com.abhinavxt.novelforge.data.translation.TranslationSettings(this) }
-    val translations by lazy {
-        com.abhinavxt.novelforge.data.translation.TranslationManager(database.translationDao(), translationSettings)
-    }
-
-    // Optional AI helpers (story so far, ask about a character) on the same engine and key
-    val readerAssistant by lazy {
-        com.abhinavxt.novelforge.data.ai.ReaderAssistant(translationSettings, database.chapterDao(), repository)
-    }
-
-    // Reading stats tracker
-    val readingStatsTracker by lazy {
-        ReadingStatsTracker(database.readingStatDao()).also {
-            // The widget shows today's minutes against the daily goal.
-            it.onSessionRecorded = { com.abhinavxt.novelforge.widget.WidgetUpdater.requestUpdate(this) }
-            it.isPaused = { themePreferences.incognito.value }
-        }
-    }
-
-    // Chapter pre-fetcher — caches upcoming chapters for instant navigation
-    val chapterPrefetcher by lazy { ChapterPrefetcher(repository) }
-
-    // M4B audiobook builder — encodes WAV chapters into chaptered M4B
-    val m4bBuilder by lazy { M4BAudiobookBuilder(this) }
-
-    // ── Audio exporter ──────────────────────────────────────────
-    // App-scoped, same as m4bBuilder above, and for the same reason: it
-    // owns a CoroutineScope that deliberately outlives the ViewModel so
-    // exports keep running in the background.
-    //
-    // It used to be constructed per NovelDetailViewModel, which meant a
-    // user who navigated away mid-export got a FRESH exporter on return --
-    // showing Idle while the old one was still writing files, with its
-    // scope orphaned and its cancel() unreachable. Two exporters could
-    // also fight over the shared progress notification (id 2001).
-    // One instance = state survives navigation and cancel() always works.
-    val audioExporter by lazy { AudioExporter(this, ttsManager) }
+    // Backward-compatible accessors delegating to containers so existing
+    // Screens, ViewModels, and Workers continue working unchanged.
+    val widgetStateRepository get() = storageContainer.widgetStateRepository
+    val bookArchive get() = storageContainer.bookArchive
+    val libraryStorage get() = storageContainer.libraryStorage
+    val bookFormatting get() = storageContainer.bookFormatting
+    val repository: NovelRepository get() = storageContainer.repository
+    val downloadManager get() = storageContainer.downloadManager
+    val ttsManager get() = speechContainer.ttsManager
+    val backupManager get() = storageContainer.backupManager
+    val themePreferences get() = storageContainer.themePreferences
+    val pronunciationManager get() = speechContainer.pronunciationManager
+    val textReplacements get() = storageContainer.textReplacements
+    val offlineDictionaries get() = storageContainer.offlineDictionaries
+    val readerFonts get() = storageContainer.readerFonts
+    val voiceCasting get() = speechContainer.voiceCasting
+    val translationSettings get() = aiContainer.translationSettings
+    val translations get() = aiContainer.translations
+    val readerAssistant get() = aiContainer.readerAssistant
+    val readingStatsTracker get() = storageContainer.readingStatsTracker
+    val chapterPrefetcher get() = storageContainer.chapterPrefetcher
+    val m4bBuilder get() = speechContainer.m4bBuilder
+    val audioExporter get() = speechContainer.audioExporter
 
     // ── Volume key event bus ────────────────────────────────────
     // MainActivity posts here on volume key press; ReaderScreen collects.
@@ -174,9 +85,9 @@ class NovelReaderApplication : Application(), ImageLoaderFactory {
     private val _volumeKeyEvents = MutableSharedFlow<VolumeKeyEvent>(extraBufferCapacity = 1)
     val volumeKeyEvents: SharedFlow<VolumeKeyEvent> = _volumeKeyEvents.asSharedFlow()
 
-    val updateChecker by lazy { UpdateChecker(this) }
+    val updateChecker get() = ingestionContainer.updateChecker
 
-    val networkMonitor by lazy { NetworkMonitor(this) }
+    val networkMonitor get() = storageContainer.networkMonitor
 
     /** Called by MainActivity.onKeyDown when on the reader screen. */
     fun emitVolumeKey(event: VolumeKeyEvent) {
@@ -190,12 +101,8 @@ class NovelReaderApplication : Application(), ImageLoaderFactory {
         // even in debug builds.
         Logger.init(this)
 
-        // The Cloudflare solver and the WebView User-Agent need an application context.
-        com.abhinavxt.novelforge.data.source.net.WebViewSupport.init(this)
-
-        // Register installed JS source plugins. Reads one small JSON file;
-        // the scripts themselves compile on first use.
-        com.abhinavxt.novelforge.data.source.plugin.PluginManager.init(this)
+        // Initialize WebView support, JS source plugins, and source health probes.
+        ingestionContainer.initializeSources()
         com.abhinavxt.novelforge.data.Onboarding.init(this)
 
         // Load pronunciation cache so substitutions work immediately
@@ -206,13 +113,9 @@ class NovelReaderApplication : Application(), ImageLoaderFactory {
             readerFonts.loadCache()
         }
 
-        // Wire pronunciation manager into TTS and backup
-        ttsManager.pronunciationManager = pronunciationManager
-        ttsManager.textReplacements = textReplacements
-        ttsManager.voiceCasting = voiceCasting
+        // Cross-container hook for backup of pronunciation entries.
+        // (ttsManager and backupManager intra-container hooks live in AppContainers.)
         backupManager.pronunciationManager = pronunciationManager
-        backupManager.textReplacements = textReplacements
-        backupManager.readingStatsTracker = readingStatsTracker
 
         appScope.launch {
             updateChecker.check(force = false)
@@ -228,13 +131,6 @@ class NovelReaderApplication : Application(), ImageLoaderFactory {
 
         // Restore auto-backup schedule if it was enabled (Phase 7)
         AutoBackupWorker.schedule(this, AutoBackupWorker.isEnabled(this))
-
-        // Source health check: preload persisted results (off-main) so the
-        // source picker has badges immediately, then keep probing daily.
-        appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            com.abhinavxt.novelforge.data.source.health.SourceHealthStore.load(this@NovelReaderApplication)
-        }
-        com.abhinavxt.novelforge.worker.SourceHealthWorker.schedule(this, true)
 
         networkMonitor.start()
 
@@ -262,6 +158,16 @@ class NovelReaderApplication : Application(), ImageLoaderFactory {
 
         // A queue left over from before the app was killed carries on unless it was paused.
         downloadManager.resumeIfPending()
+
+        // M2: Background storage repair and resumable migration (never inside Room Migration).
+        appScope.launch {
+            try {
+                storageContainer.chapterVersionStore.verifyAndRepairStorage()
+                storageContainer.chapterStorageMigrator.migrate()
+            } catch (e: Exception) {
+                Logger.e("NovelReaderApplication", "Chapter version migration/repair failed", e)
+            }
+        }
 
         // ── Widget cache refresh on process start ───────────────
         // Handles the case where the app was killed, the user hadn't

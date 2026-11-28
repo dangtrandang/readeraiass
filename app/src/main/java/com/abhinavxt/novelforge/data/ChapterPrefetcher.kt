@@ -135,6 +135,12 @@ class ChapterPrefetcher(
         }
     }
 
+    /** Remove a single chapter from the prefetch cache (e.g. after switching version or translating). */
+    @Synchronized
+    fun invalidate(chapterId: String) {
+        cache.remove(chapterId)
+    }
+
     /**
      * Clear the cache. Called when leaving the reader screen.
      */
