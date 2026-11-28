@@ -59,6 +59,21 @@ class TextReplacementManager(private val dao: TextReplacementDao) {
         refresh()
     }
 
+    /** Inserts or updates the rule matching ([novelId], [find]) case-insensitively without duplicates. */
+    suspend fun upsertForNovel(novelId: String?, find: String, replace: String): Long {
+        val word = find.trim()
+        if (word.isEmpty()) return -1
+        val replacement = replace.trim()
+        val existing = withContext(Dispatchers.IO) { dao.getAll() }
+            .firstOrNull { it.novelId == novelId && it.find.equals(word, ignoreCase = true) }
+        return if (existing != null) {
+            update(existing.id, novelId, word, replacement)
+            existing.id
+        } else {
+            add(novelId, word, replacement)
+        }
+    }
+
     suspend fun delete(id: Long) {
         withContext(Dispatchers.IO) { dao.delete(id) }
         refresh()

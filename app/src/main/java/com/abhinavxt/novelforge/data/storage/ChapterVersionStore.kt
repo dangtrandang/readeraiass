@@ -282,6 +282,12 @@ class ChapterVersionStore(
             .toMap()
     }
 
+    suspend fun getActiveKindsForNovel(novelId: String): Map<String, ChapterVersionKind> {
+        if (!versionStoreEnabled) return emptyMap()
+        return versionDao.getActiveVersionsForNovel(novelId)
+            .associate { it.chapterId to parseKind(it.kind) }
+    }
+
     suspend fun getActiveLengthsAfter(novelId: String, afterNumber: Int): ChapterLengths? {
         if (!versionStoreEnabled) return null
         val summary = versionDao.getActiveLengthsAfter(novelId, afterNumber)

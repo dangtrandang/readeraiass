@@ -165,4 +165,31 @@ class TextReplacementsTest {
         assertEquals(null, TextReplacementManager.ruleShowing(rules, "Li"))
         assertEquals(null, TextReplacementManager.ruleShowing(rules, "..."))
     }
+
+    @Test
+    fun `upsertForNovel updates existing rule for same book without duplicating`() = kotlinx.coroutines.runBlocking {
+        val backing = mutableListOf<TextReplacementEntity>()
+        var nextId = 1L
+        val dao = object : com.abhinavxt.novelforge.data.database.TextReplacementDao {
+            override fun observeAll() = throw UnsupportedOperationException()
+            override suspend fun getAll() = backing.toList()
+            override suspend fun insert(rule: TextReplacementEntity): Long {
+                val id = nextId++
+                backing += rule.copy(id = id)
+                return id
+            }
+            override suspend fun update(id: Long, novelId: String?, find: String, replace: String) {
+                val idx = backing.indexOfFirst { it.id == id }
+                if (idx >= 0) backing[idx] = TextReplacementEntity(id, novelId, find, replace)
+            }
+            override suspend fun delete(id: Long) { backing.removeAll { it.id == id } }
+            override suspend fun deleteForNovel(novelId: String) { backing.removeAll { it.novelId == novelId } }
+        }
+        val manager = TextReplacementManager(dao)
+        val firstId = manager.upsertForNovel("book1", "Hà Kiều", "Hạ Kiều")
+        val secondId = manager.upsertForNovel("book1", "hà kiều", "Hạ Kiều Chuẩn")
+        assertEquals(firstId, secondId)
+        assertEquals(1, backing.size)
+        assertEquals("Hạ Kiều Chuẩn bước tới", manager.apply("book1", "Hà Kiều bước tới"))
+    }
 }

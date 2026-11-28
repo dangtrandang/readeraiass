@@ -712,8 +712,34 @@ class ReaderViewModel(
     }
 
     fun reloadChapter() {
+        prefetcher?.clear()
         retryCount++
         loadChapter()
+    }
+
+    /** Forces a fresh re-translation of the currently active chapter using updated Glossary & Novel Memory. */
+    fun retranslateCurrentChapter(onBeforeTranslate: () -> Unit = {}) {
+        val t = translations ?: return
+        onBeforeTranslate()
+        viewModelScope.launch {
+            prefetcher?.clear()
+            _uiState.value = ReaderUiState.Translating
+            try {
+                t.retranslateChapter(novelId, currentChapterId)
+                repository.getChapterTitle(currentChapterId)?.let { title ->
+                    chapterList = chapterList.map { c -> if (c.id == currentChapterId) c.copy(title = title) else c }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                translationErrors.tryEmit(
+                    (e as? com.abhinavxt.novelforge.data.UserFacingException)?.message
+                        ?: "Không thể dịch lại chương: ${e.message}"
+                )
+            }
+            shouldRestorePosition = true
+            loadChapter()
+        }
     }
 
     fun forceReloadChapter() {

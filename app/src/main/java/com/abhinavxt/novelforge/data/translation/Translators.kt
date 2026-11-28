@@ -51,16 +51,31 @@ class AiTranslator(
 
     override suspend fun translate(paragraphs: List<String>, glossary: List<Term>): TranslationText.Reply {
         val terms = glossary.toMutableList()
+        val manualTerms = glossary.toList()
+        val isCjkSource = TranslationText.detectLanguage(paragraphs.joinToString("\n").take(4000)) != null
         val found = mutableListOf<Term>()
         val out = ArrayList<String>(paragraphs.size)
         for (range in TranslationText.batches(paragraphs, BATCH_CHARS)) {
-            out += translateBatch(paragraphs.subList(range.first, range.last + 1), terms, found)
+            out += translateBatch(
+                batch = paragraphs.subList(range.first, range.last + 1),
+                terms = terms,
+                manualTerms = manualTerms,
+                isCjkSource = isCjkSource,
+                found = found
+            )
         }
         return TranslationText.Reply(out, found)
     }
 
-    private suspend fun translateBatch(batch: List<String>, terms: MutableList<Term>, found: MutableList<Term>): List<String> {
-        val glossary = Glossary.relevant(batch.joinToString("\n"), terms)
+    private suspend fun translateBatch(
+        batch: List<String>,
+        terms: MutableList<Term>,
+        manualTerms: List<Term>,
+        isCjkSource: Boolean,
+        found: MutableList<Term>
+    ): List<String> {
+        val batchText = batch.joinToString("\n")
+        val glossary = Glossary.relevant(batchText, terms)
         val reply = complete(
             TranslationText.systemPrompt(targetLanguage, extraSystemPrompt),
             TranslationText.userMessage(batch, glossary)
@@ -69,16 +84,30 @@ class AiTranslator(
         if (reply == null) {
             if (batch.size == 1) throw UserFacingException("The translator's reply didn't match the chapter. Try again, or try another model.")
             val half = batch.size / 2
-            return translateBatch(batch.subList(0, half), terms, found) + translateBatch(batch.subList(half, batch.size), terms, found)
+            return translateBatch(batch.subList(0, half), terms, manualTerms, isCjkSource, found) +
+                translateBatch(batch.subList(half, batch.size), terms, manualTerms, isCjkSource, found)
         }
-        // Later batches use the names this one settled, so they stay the same all chapter.
-        for (term in reply.newTerms) {
-            if (terms.none { it.source.equals(term.source, ignoreCase = true) }) {
+        // Later batches use valid names this one settled, without overwriting manual glossary entries.
+        for (rawTerm in reply.newTerms) {
+            val term = Term(rawTerm.source.trim(), rawTerm.target.trim(), rawTerm.note.trim())
+            if (term.source.isNotBlank() && term.target.isNotBlank() &&
+                term.source != term.target &&
+                terms.none { it.source.equals(term.source, ignoreCase = true) } &&
+                manualTerms.none { it.target.equals(term.source, ignoreCase = true) }
+            ) {
                 terms += term
                 found += term
             }
         }
-        return reply.paragraphs.mapIndexed { i, t -> TranslationText.clean(t, batch[i]) }
+        val enforcementTerms = Glossary.outputEnforcementTerms(
+            relevantInputTerms = glossary,
+            manualTerms = manualTerms,
+            isCjkSource = isCjkSource
+        )
+        return reply.paragraphs.mapIndexed { i, t ->
+            val cleaned = TranslationText.clean(t, batch[i])
+            if (enforcementTerms.isEmpty()) cleaned else Glossary.apply(cleaned, enforcementTerms)
+        }
     }
 
     companion object {

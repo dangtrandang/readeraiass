@@ -9,6 +9,8 @@ import androidx.room.Query
 import com.abhinavxt.novelforge.data.database.AppDatabase
 import com.abhinavxt.novelforge.data.infra.llm.LlmGateway
 import com.abhinavxt.novelforge.data.storage.ChapterContentResolver
+import com.abhinavxt.novelforge.data.translation.Glossary
+import com.abhinavxt.novelforge.data.translation.Term
 import com.google.gson.JsonParser
 import kotlinx.coroutines.flow.Flow
 
@@ -98,7 +100,7 @@ object NovelMemoryPromptBuilder {
             if (memory.storySummary.isNotBlank()) memLines += "- Story memory: ${memory.storySummary.trim()}"
             if (memory.characterNotes.isNotBlank()) memLines += "- Characters & relationships: ${memory.characterNotes.trim()}"
             if (memLines.isNotEmpty()) {
-                sections += "Novel Memory (keep consistent with prior chapters):\n" + memLines.joinToString("\n")
+                sections += "Novel Memory (CRITICAL — strictly follow exact character names, terms, and pronoun conventions below without inventing alternative spellings):\n" + memLines.joinToString("\n")
             }
             if (memory.customSystemPrompt.isNotBlank()) {
                 sections += "Book-specific translation instructions:\n${memory.customSystemPrompt.trim()}"
@@ -106,6 +108,46 @@ object NovelMemoryPromptBuilder {
         }
         return sections.joinToString("\n\n")
     }
+
+    /**
+     * Extracts unambiguous name mappings written in `characterNotes` or `customSystemPrompt`,
+     * such as `贺乔 -> Hạ Kiều (nữ chính)`, `Hà Kiều => Hạ Kiều`, or `贺乔 = Hạ Kiều` (CJK source).
+     * Prose lines with colons (e.g. `Hạ Kiều: nữ chính`) are ignored to avoid false replacements.
+     */
+    fun extractCharacterTerms(memory: NovelMemoryEntity?): List<Term> {
+        if (memory == null || memory.isEmpty()) return emptyList()
+        val combined = listOf(memory.characterNotes, memory.customSystemPrompt)
+            .filter { it.isNotBlank() }
+            .joinToString("\n")
+        if (combined.isBlank()) return emptyList()
+
+        val out = LinkedHashMap<String, Term>()
+        for (rawLine in combined.lineSequence()) {
+            val line = rawLine.trim().removePrefix("-").removePrefix("*").removePrefix("•").trim()
+            if (line.isBlank()) continue
+            val arrowMatch = ARROW_MAPPING_REGEX.matchEntire(line)
+            val eqMatch = if (arrowMatch == null) CJK_EQUALS_MAPPING_REGEX.matchEntire(line) else null
+            val match = arrowMatch ?: eqMatch ?: continue
+            val source = match.groupValues[1].trim()
+            val rawRight = match.groupValues[2].trim()
+            val noteMatch = TRAILING_PAREN_REGEX.matchEntire(rawRight)
+            val target = (noteMatch?.groupValues?.get(1) ?: rawRight).trim()
+            val note = noteMatch?.groupValues?.get(2)?.trim().orEmpty()
+            if (arrowMatch == null && !Glossary.hasCjk(source)) continue
+            if (source.length in 1..40 && target.length in 1..60 &&
+                !source.equals(target, ignoreCase = true) &&
+                !SENTENCE_PUNCTUATION_REGEX.containsMatchIn(source)
+            ) {
+                out.putIfAbsent(source.lowercase(), Term(source = source, target = target, note = note))
+            }
+        }
+        return out.values.toList()
+    }
+
+    private val ARROW_MAPPING_REGEX = Regex("""^([^\n=:->]{1,40}?)\s*(?:->|=>|→)\s*([^\n]{1,100})$""")
+    private val CJK_EQUALS_MAPPING_REGEX = Regex("""^([^\n=:->]{1,40}?)\s*=\s*([^\n]{1,100})$""")
+    private val TRAILING_PAREN_REGEX = Regex("""^(.+?)\s*[\(（]([^\)）]+)[\)）]\s*$""")
+    private val SENTENCE_PUNCTUATION_REGEX = Regex("""[.!?。！？;；]""")
 }
 
 /**

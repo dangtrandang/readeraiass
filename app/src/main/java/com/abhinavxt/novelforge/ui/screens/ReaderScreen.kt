@@ -103,6 +103,7 @@ fun ReaderScreen(
         viewModel.translationErrors.collect { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() }
     }
     var showTranslation by remember { mutableStateOf(false) }
+    val activeChapterForSheet = (uiState as? ReaderUiState.Success)?.chapter
     if (showTranslation && app != null) {
         val config by app.translationSettings.config.collectAsState()
         com.abhinavxt.novelforge.ui.components.TranslationSheet(
@@ -110,7 +111,11 @@ fun ReaderScreen(
             manager = app.translations,
             config = config,
             onChanged = { viewModel.reloadChapter() },
-            onDismiss = { showTranslation = false }
+            onDismiss = { showTranslation = false },
+            currentChapterId = activeChapterForSheet?.chapterId,
+            onRetranslateCurrentChapter = {
+                viewModel.retranslateCurrentChapter { ttsManager.stop() }
+            }
         )
     }
 
@@ -375,6 +380,19 @@ fun ReaderScreen(
                         else textReplacements?.update(id, ruleNovelId, find, replace)
                     }
                 },
+                onSyncReplacementToGlossary = if (app != null && isInLibrary) {
+                    { find, replace ->
+                        scope.launch {
+                            app.translations.saveTerm(
+                                com.abhinavxt.novelforge.data.database.GlossaryTermEntity(
+                                    novelId = novelId,
+                                    source = find,
+                                    target = replace
+                                )
+                            )
+                        }
+                    }
+                } else null,
                 onDeleteReplacement = { id -> scope.launch { textReplacements?.delete(id) } },
                 onOpenTranslation = { showTranslation = true }.takeIf { app != null && isInLibrary }
             )

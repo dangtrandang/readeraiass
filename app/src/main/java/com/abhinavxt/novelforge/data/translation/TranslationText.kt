@@ -14,10 +14,11 @@ object Glossary {
         Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL
     )
 
-    private fun hasCjk(s: String) = s.any { Character.UnicodeScript.of(it.code) in cjk }
+    fun hasCjk(s: String): Boolean = s.any { Character.UnicodeScript.of(it.code) in cjk }
 
     fun apply(text: String, terms: List<Term>): String {
-        val usable = terms.filter { it.source.isNotBlank() }.sortedByDescending { it.source.length }
+        val usable = terms.filter { it.source.isNotBlank() && it.source != it.target }
+            .sortedByDescending { it.source.length }
         if (usable.isEmpty()) return text
         val lookup = LinkedHashMap<String, String>()
         usable.forEach { lookup.putIfAbsent(it.source.lowercase(), it.target) }
@@ -27,6 +28,45 @@ object Glossary {
             if (hasCjk(term.source)) escaped else "(?<![\\p{L}\\p{N}])$escaped(?![\\p{L}\\p{N}])"
         }
         return Regex(pattern, RegexOption.IGNORE_CASE).replace(text) { lookup[it.value.lowercase()] ?: it.value }
+    }
+
+    /**
+     * Terms safe to apply deterministically onto already-translated target prose:
+     * includes [relevantInputTerms] (to fix raw untranslated leaks) plus any caller-provided
+     * override terms written in non-CJK script (e.g. `Hà Kiều -> Hạ Kiều`) or multi-word /
+     * capitalized proper names, while filtering out short lowercase ambiguous tokens.
+     */
+    fun outputEnforcementTerms(
+        relevantInputTerms: List<Term>,
+        manualTerms: List<Term>,
+        isCjkSource: Boolean
+    ): List<Term> {
+        val merged = LinkedHashMap<String, Term>()
+        for (term in relevantInputTerms) {
+            if (isSafeForOutputReplacement(term, explicitManual = term in manualTerms, matchedInput = true)) {
+                merged.putIfAbsent(term.source.lowercase(), term)
+            }
+        }
+        for (term in manualTerms) {
+            val isTargetAlias = isCjkSource && !hasCjk(term.source)
+            val isProperOverride = term.source.any { it.isUpperCase() } || term.source.contains(' ')
+            if ((isTargetAlias || isProperOverride) &&
+                isSafeForOutputReplacement(term, explicitManual = true, matchedInput = false)
+            ) {
+                merged.putIfAbsent(term.source.lowercase(), term)
+            }
+        }
+        return merged.values.toList()
+    }
+
+    private fun isSafeForOutputReplacement(term: Term, explicitManual: Boolean, matchedInput: Boolean): Boolean {
+        val src = term.source.trim()
+        val tgt = term.target.trim()
+        if (src.isBlank() || tgt.isBlank() || src == tgt) return false
+        if (hasCjk(src)) return true
+        if (explicitManual) return src.length >= 2
+        // Auto-learned short lowercase Latin words can collide with target-language function words.
+        return matchedInput && (src.length >= 4 || src.any { it.isUpperCase() })
     }
 
     /** The terms worth sending with [text]: the ones it mentions. */

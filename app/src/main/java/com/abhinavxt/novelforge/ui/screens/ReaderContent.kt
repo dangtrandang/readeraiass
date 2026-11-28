@@ -205,6 +205,7 @@ internal fun ReaderContent(
     // book's). Shown text and TTS go through them; stored text doesn't.
     replacementRules: List<TextReplacementEntity> = emptyList(),
     onSaveReplacement: (id: Long?, novelId: String?, find: String, replace: String) -> Unit = { _, _, _, _ -> },
+    onSyncReplacementToGlossary: ((find: String, replace: String) -> Unit)? = null,
     onDeleteReplacement: (Long) -> Unit = {},
     // null hides the Translation row (book not in the library).
     onOpenTranslation: (() -> Unit)? = null,
@@ -1219,6 +1220,8 @@ internal fun ReaderContent(
             initialFind = existing?.find ?: selected,
             initialReplace = existing?.replace.orEmpty(),
             initialThisBookOnly = existing == null || existing.novelId != null,
+            showGlossarySyncOption = onSyncReplacementToGlossary != null,
+            onSyncToGlossary = onSyncReplacementToGlossary,
             onSave = { find, replace, thisBookOnly ->
                 onSaveReplacement(existing?.id, if (thisBookOnly) novelId else null, find, replace)
                 replaceWord = null

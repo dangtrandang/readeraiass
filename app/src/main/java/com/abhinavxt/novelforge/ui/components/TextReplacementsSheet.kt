@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -174,12 +175,22 @@ fun TextReplacementDialog(
     initialFind: String,
     initialReplace: String = "",
     initialThisBookOnly: Boolean = true,
+    showGlossarySyncOption: Boolean = false,
+    initialSyncToGlossary: Boolean = true,
+    onSyncToGlossary: ((find: String, replace: String) -> Unit)? = null,
     onSave: (find: String, replace: String, thisBookOnly: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     var find by remember { mutableStateOf(initialFind) }
     var replace by remember { mutableStateOf(initialReplace) }
     var thisBookOnly by remember { mutableStateOf(initialThisBookOnly) }
+    var syncToGlossary by remember { mutableStateOf(initialSyncToGlossary) }
+
+    val canSyncToGlossary = showGlossarySyncOption &&
+        onSyncToGlossary != null &&
+        thisBookOnly &&
+        replace.isNotBlank() &&
+        !find.trim().equals(replace.trim(), ignoreCase = true)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -206,11 +217,30 @@ fun TextReplacementDialog(
                 )
                 ScopeOption("Chỉ truyện này", selected = thisBookOnly) { thisBookOnly = true }
                 ScopeOption("Tất cả truyện", selected = !thisBookOnly) { thisBookOnly = false }
+                if (canSyncToGlossary) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = syncToGlossary, onClick = { syncToGlossary = !syncToGlossary }),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(checked = syncToGlossary, onCheckedChange = { syncToGlossary = it })
+                        Text(
+                            "Lưu luôn vào Thuật ngữ truyện (AI tự sửa ở chương sau)",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(find, replace, thisBookOnly) },
+                onClick = {
+                    if (canSyncToGlossary && syncToGlossary) {
+                        onSyncToGlossary?.invoke(find.trim(), replace.trim())
+                    }
+                    onSave(find, replace, thisBookOnly)
+                },
                 enabled = find.isNotBlank()
             ) { Text("Lưu") }
         },

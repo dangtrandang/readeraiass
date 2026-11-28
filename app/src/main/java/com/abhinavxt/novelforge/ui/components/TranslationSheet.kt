@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -50,9 +51,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import com.abhinavxt.novelforge.NovelReaderApplication
+import com.abhinavxt.novelforge.data.TextReplacementManager
 import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryEntity
 import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryUpdater
 import com.abhinavxt.novelforge.data.database.GlossaryTermEntity
+import com.abhinavxt.novelforge.data.translation.Glossary
 import com.abhinavxt.novelforge.data.translation.TranslationConfig
 import com.abhinavxt.novelforge.data.translation.TranslationEngine
 import com.abhinavxt.novelforge.data.translation.TranslationManager
@@ -69,7 +72,9 @@ fun TranslationSheet(
     manager: TranslationManager,
     config: TranslationConfig,
     onChanged: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    currentChapterId: String? = null,
+    onRetranslateCurrentChapter: (() -> Unit)? = null
 ) {
     val scope = rememberCoroutineScope()
     val on by manager.observeTranslateOn(novelId).collectAsState(initial = false)
@@ -86,24 +91,30 @@ fun TranslationSheet(
         }
     }
     var untranslated by remember { mutableIntStateOf(0) }
+    var translatedCount by remember { mutableIntStateOf(0) }
     var showGlossary by remember { mutableStateOf(false) }
     var showMemoryDialog by remember { mutableStateOf(false) }
     var confirmRestore by remember { mutableStateOf(false) }
+    var confirmRetranslateAll by remember { mutableStateOf(false) }
 
     val app = LocalContext.current.applicationContext as? NovelReaderApplication
     val memoryStore = app?.novelMemoryStore
     val memoryUpdater = app?.novelMemoryUpdater
+    val textReplacements = app?.textReplacements
     val memory by remember(novelId, memoryStore) {
         memoryStore?.observe(novelId) ?: kotlinx.coroutines.flow.flowOf(null)
     }.collectAsState(initial = null)
 
     LaunchedEffect(novelId, progress?.done, progress?.running) {
         untranslated = manager.untranslatedChapters(novelId).size
+        translatedCount = manager.translatedChaptersCount(novelId)
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Dịch truyện", style = MaterialTheme.typography.titleLarge)
@@ -149,6 +160,25 @@ fun TranslationSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(if (untranslated > 0) "Dịch $untranslated chương đã tải" else "Các chương đã tải đều đã được dịch")
+                }
+                if (on && currentChapterId != null && onRetranslateCurrentChapter != null) {
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            onRetranslateCurrentChapter()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Dịch lại chương đang đọc")
+                    }
+                }
+                if (translatedCount > 0) {
+                    TextButton(
+                        onClick = { confirmRetranslateAll = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Dịch lại $translatedCount chương đã dịch (theo Trí nhớ & Thuật ngữ mới)")
+                    }
                 }
                 progress?.error?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -223,10 +253,28 @@ fun TranslationSheet(
 
     if (showGlossary) {
         GlossarySheet(
+            novelId = novelId,
             terms = glossary,
+            textReplacements = textReplacements,
             onSave = { scope.launch { manager.saveTerm(it.copy(novelId = novelId)) } },
+            onAppliedReplacement = onChanged,
             onDelete = { id -> scope.launch { manager.deleteTerm(id) } },
             onDismiss = { showGlossary = false }
+        )
+    }
+
+    if (confirmRetranslateAll) {
+        AlertDialog(
+            onDismissRequest = { confirmRetranslateAll = false },
+            title = { Text("Dịch lại $translatedCount chương đã dịch?") },
+            text = { Text("App sẽ giữ nguyên bản gốc và gọi AI dịch lại toàn bộ $translatedCount chương đã dịch theo Trí nhớ truyện & Thuật ngữ mới nhất. Thao tác này sẽ tiêu tốn lượt/chi phí API.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRetranslateAll = false
+                    manager.retranslateTranslatedChapters(novelId)
+                }) { Text("Dịch lại") }
+            },
+            dismissButton = { TextButton(onClick = { confirmRetranslateAll = false }) { Text("Hủy") } }
         )
     }
 
@@ -243,6 +291,7 @@ fun TranslationSheet(
                         manager.setTranslateOn(novelId, false)
                         manager.restoreBook(novelId)
                         untranslated = manager.untranslatedChapters(novelId).size
+                        translatedCount = manager.translatedChaptersCount(novelId)
                         onChanged()
                     }
                 }) { Text("Khôi phục") }
@@ -256,11 +305,15 @@ fun TranslationSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GlossarySheet(
+    novelId: String,
     terms: List<GlossaryTermEntity>,
+    textReplacements: TextReplacementManager?,
     onSave: (GlossaryTermEntity) -> Unit,
+    onAppliedReplacement: () -> Unit,
     onDelete: (Long) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf<GlossaryTermEntity?>(null) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -276,7 +329,7 @@ private fun GlossarySheet(
             }
         }
         Text(
-            "Áp dụng cho các chương dịch từ giờ trở đi. Sửa tên ở đây, rồi khôi phục và dịch lại để cập nhật các chương đã dịch.",
+            "Áp dụng cho chương dịch mới và tự động hậu kiểm tên sai. Khi sửa tên ở đây, bạn có thể áp dụng ngay cho các chương đã dịch hoặc bấm Dịch lại.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 24.dp)
@@ -318,23 +371,53 @@ private fun GlossarySheet(
     }
 
     editing?.let { term ->
+        val oldTarget = term.target.trim()
         var source by remember(term) { mutableStateOf(term.source) }
         var target by remember(term) { mutableStateOf(term.target) }
         var note by remember(term) { mutableStateOf(term.note) }
+        val replaceFrom = when {
+            oldTarget.isNotBlank() && !oldTarget.equals(target.trim(), ignoreCase = true) -> oldTarget
+            source.isNotBlank() && !Glossary.hasCjk(source.trim()) && !source.trim().equals(target.trim(), ignoreCase = true) -> source.trim()
+            else -> ""
+        }
+        val canApplyNow = textReplacements != null && replaceFrom.isNotBlank() && target.isNotBlank()
+        var applyToExisting by remember(term) { mutableStateOf(true) }
+
         AlertDialog(
             onDismissRequest = { editing = null },
             title = { Text(if (term.id == 0L) "Thêm thuật ngữ" else "Sửa thuật ngữ") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(source, { source = it }, label = { Text("Từ gốc") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(target, { target = it }, label = { Text("Dịch thành") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(source, { source = it }, label = { Text("Từ gốc (chữ gốc hoặc tên sai)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(target, { target = it }, label = { Text("Dịch thành (tên chuẩn)") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(note, { note = it }, label = { Text("Ghi chú, VD: nữ, cô ấy") }, modifier = Modifier.fillMaxWidth())
+                    if (canApplyNow) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(selected = applyToExisting, onClick = { applyToExisting = !applyToExisting }),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(checked = applyToExisting, onCheckedChange = { applyToExisting = it })
+                            Text(
+                                "Sửa ngay \"$replaceFrom\" → \"${target.trim()}\" trong các chương đã dịch (không tốn API)",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        onSave(term.copy(source = source, target = target, note = note))
+                        val trimmedTarget = target.trim()
+                        onSave(term.copy(source = source, target = trimmedTarget, note = note))
+                        if (canApplyNow && applyToExisting) {
+                            scope.launch {
+                                textReplacements.upsertForNovel(novelId, replaceFrom, trimmedTarget)
+                                onAppliedReplacement()
+                            }
+                        }
                         editing = null
                     },
                     enabled = source.isNotBlank() && target.isNotBlank()

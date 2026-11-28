@@ -19,11 +19,16 @@ import com.abhinavxt.novelforge.data.ingestion.SiteProfile
 import com.abhinavxt.novelforge.data.ingestion.SiteProfileStatus
 import com.abhinavxt.novelforge.data.ingestion.SiteProfileStore
 import com.abhinavxt.novelforge.data.storage.AudioCacheStore
+import com.abhinavxt.novelforge.data.storage.ChapterVersionKind
 import com.abhinavxt.novelforge.data.storage.ChapterVersionProvenance
 import com.abhinavxt.novelforge.data.storage.ChapterVersionStore
 import com.abhinavxt.novelforge.data.storage.DiskChapterStorage
 import com.abhinavxt.novelforge.data.translation.AiTranslator
+import com.abhinavxt.novelforge.data.translation.ChapterTranslator
+import com.abhinavxt.novelforge.data.translation.Term
+import com.abhinavxt.novelforge.data.translation.TranslationManager
 import com.abhinavxt.novelforge.data.translation.TranslationSettings
+import com.abhinavxt.novelforge.data.translation.TranslationText
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -181,5 +186,111 @@ class M4NovelMemoryAndPromptTest {
 
         val reloaded = profileStore.getForDomain("broken.test")
         assertEquals(SiteProfileStatus.INVALIDATED, reloaded?.verificationStatus)
+    }
+
+    @Test
+    fun characterNameEnforcement_extractsMemoryMappingsAndFixesMistranslatedOutput() = runBlocking {
+        val mem = NovelMemoryEntity(
+            novelId = "n3",
+            characterNotes = """
+                - 贺乔 = Hạ Kiều (nữ chính, cô)
+                - Hà Kiều -> Hạ Kiều
+                - Hạ Kiều: tính cách quyết đoán, lạnh lùng
+            """.trimIndent()
+        )
+        val extracted = NovelMemoryPromptBuilder.extractCharacterTerms(mem)
+        // Colon prose line is ignored; explicit '=' CJK and '->' override are extracted cleanly.
+        assertEquals(
+            listOf(
+                Term("贺乔", "Hạ Kiều", "nữ chính, cô"),
+                Term("Hà Kiều", "Hạ Kiều", "")
+            ),
+            extracted
+        )
+
+        // Even if the LLM drifts ("Hà Kiều") or leaves raw CJK ("贺乔"), post-enforcement fixes both,
+        // and conflicting new_terms attempting to redefine known names are rejected.
+        val translator = AiTranslator(
+            targetLanguage = "Vietnamese",
+            extraSystemPrompt = NovelMemoryPromptBuilder.build("", mem)
+        ) { _, _ ->
+            """
+            {
+              "paragraphs": ["Hà Kiều mỉm cười, ánh mắt của 贺乔 rất bình tĩnh."],
+              "new_terms": [
+                {"source": "贺乔", "target": "Hà Kiều", "note": "already defined by user"},
+                {"source": "Hạ Kiều", "target": "Kiều Nhi", "note": "must not remap canonical target"}
+              ]
+            }
+            """.trimIndent()
+        }
+
+        val reply = translator.translate(listOf("贺乔笑了，贺乔的眼神很平静。"), extracted)
+        assertEquals(
+            listOf("Hạ Kiều mỉm cười, ánh mắt của Hạ Kiều rất bình tĩnh."),
+            reply.paragraphs
+        )
+        assertTrue(reply.newTerms.isEmpty())
+    }
+
+    @Test
+    fun versionedTranslation_restoreBookAndRetranslateChapter_usesUpdatedGlossary() = runBlocking {
+        db.novelDao().insertNovel(
+            NovelEntity("n4", "Book", "", null, "", "src", "", 1, translate = true)
+        )
+        db.chapterDao().insertChapter(
+            ChapterEntity("c1", "n4", 1, "第1章", "url", isDownloaded = true, content = null)
+        )
+        versionStore.saveOriginal(
+            novelId = "n4",
+            chapterId = "c1",
+            title = "第1章",
+            content = "贺乔笑了。",
+            provenance = ChapterVersionProvenance.FRESH_INGESTION,
+            makeActiveIfNone = true
+        )
+
+        var aiCalls = 0
+        val manager = TranslationManager(
+            dao = db.translationDao(),
+            settings = null,
+            versionStore = versionStore,
+            memoryStore = memoryStore
+        ) { _, _ ->
+            ChapterTranslator { paragraphs, glossary ->
+                aiCalls++
+                val name = glossary.firstOrNull { it.source == "贺乔" }?.target ?: "Hà Kiều"
+                TranslationText.Reply(
+                    paragraphs = paragraphs.mapIndexed { idx, _ ->
+                        if (idx == 0) "Chương 1" else "$name mỉm cười."
+                    },
+                    newTerms = listOf(Term("贺乔", name, "female"))
+                )
+            } to TranslationManager.ENGINE_AI
+        }
+
+        // First translation produces "Hà Kiều" and caches it.
+        assertEquals("Hà Kiều mỉm cười.", manager.translateChapter("n4", "c1", "贺乔笑了。"))
+        assertEquals(1, aiCalls)
+        assertEquals(emptyList<String>(), manager.untranslatedChapters("n4"))
+        assertEquals(1, manager.translatedChaptersCount("n4"))
+
+        // User fixes Glossary -> "Hạ Kiều" and forces retranslate on c1 without restoring whole book.
+        val term = db.translationDao().getGlossary("n4").single()
+        manager.saveTerm(term.copy(target = "Hạ Kiều"))
+        val retranslated = manager.retranslateChapter("n4", "c1")
+        assertEquals("Hạ Kiều mỉm cười.", retranslated)
+        assertEquals(2, aiCalls)
+        assertEquals("Hạ Kiều mỉm cười.", versionStore.resolveActive("c1")!!.content)
+
+        // Restoring book puts c1 back into untranslatedChapters(), and translating again calls AI fresh.
+        assertEquals(1, manager.restoreBook("n4"))
+        assertEquals(ChapterVersionKind.ORIGINAL, versionStore.resolveActive("c1")!!.kind)
+        assertEquals(listOf("c1"), manager.untranslatedChapters("n4"))
+        assertEquals(0, manager.translatedChaptersCount("n4"))
+
+        manager.saveTerm(db.translationDao().getGlossary("n4").single().copy(target = "Hạ Kiều Nữ Vương"))
+        assertEquals("Hạ Kiều Nữ Vương mỉm cười.", manager.translateChapter("n4", "c1", "贺乔笑了。"))
+        assertEquals(3, aiCalls)
     }
 }
