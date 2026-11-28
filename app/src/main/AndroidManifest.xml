@@ -21,6 +21,13 @@
     <!-- App lock asks for the fingerprint, face or screen lock through BiometricPrompt. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
+    <!-- Android 11+ (targetSdk 36) requires explicit package visibility for TextToSpeech engines. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:enableOnBackInvokedCallback="true"
         android:name=".NovelReaderApplication"

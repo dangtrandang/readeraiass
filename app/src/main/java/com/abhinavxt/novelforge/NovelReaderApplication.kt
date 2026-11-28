@@ -195,24 +195,38 @@ class NovelReaderApplication : Application(), ImageLoaderFactory {
     }
 
     /**
-     * Global Coil ImageLoader with Referer header interceptor.
-     * Fixes cover loading for sources that reject requests without Referer.
+     * Global Coil ImageLoader with Referer, WebView User-Agent, and CookieManager cookies.
+     * Fixes cover loading for sources behind Cloudflare or hotlink Referer checks.
      */
     override fun newImageLoader(): ImageLoader {
         val client = OkHttpClient.Builder()
             .addInterceptor { chain ->
                 val request = chain.request()
+                val url = request.url
+                val builder = request.newBuilder()
                 if (request.header("Referer") == null) {
-                    val url = request.url
-                    val referer = "${url.scheme}://${url.host}"
-                    chain.proceed(
-                        request.newBuilder()
-                            .header("Referer", referer)
-                            .build()
-                    )
-                } else {
-                    chain.proceed(request)
+                    val host = url.host
+                    val rootHost = host.removePrefix("img.").removePrefix("cdn.").removePrefix("static.")
+                    val referer = if (rootHost != host) "${url.scheme}://www.$rootHost/" else "${url.scheme}://$host/"
+                    builder.header("Referer", referer)
                 }
+                if (request.header("User-Agent") == null) {
+                    val ua = com.abhinavxt.novelforge.data.source.net.WebViewSupport.userAgent
+                        ?: com.abhinavxt.novelforge.data.source.net.USER_AGENT
+                    builder.header("User-Agent", ua)
+                }
+                if (request.header("Cookie") == null) {
+                    val cm = runCatching { android.webkit.CookieManager.getInstance() }.getOrNull()
+                    val cookie = cm?.getCookie(url.toString())?.takeIf { it.isNotBlank() }
+                        ?: run {
+                            val rootHost = url.host.removePrefix("img.").removePrefix("cdn.").removePrefix("static.")
+                            cm?.getCookie("${url.scheme}://www.$rootHost/")?.takeIf { it.isNotBlank() }
+                        }
+                    if (!cookie.isNullOrBlank()) {
+                        builder.header("Cookie", cookie)
+                    }
+                }
+                chain.proceed(builder.build())
             }
             .build()
 

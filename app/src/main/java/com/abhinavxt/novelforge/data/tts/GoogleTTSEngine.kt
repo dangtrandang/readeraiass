@@ -339,7 +339,10 @@ class GoogleTTSEngine(private val context: Context) : TTSEngine, TextToSpeech.On
             cachedVoices = if (isNonStandardEngine()) {
                 voices.sortedBy { it.name }
             } else {
-                voices.filter { it.locale.language.isNotBlank() }
+                voices.filter { voice ->
+                    voice.locale.language.isNotBlank() &&
+                        !voice.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+                }
                     .sortedWith(
                         compareBy<Voice> { voiceLanguagePriority(it.locale.language, preferredLang) }
                             .thenBy { it.locale.displayLanguage }
