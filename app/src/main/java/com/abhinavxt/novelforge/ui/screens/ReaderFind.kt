@@ -106,7 +106,7 @@ internal fun ReaderFindBar(
         IconButton(onClick = onClose) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = "Close find",
+                contentDescription = "Đóng tìm kiếm",
                 tint = contentColor
             )
         }
@@ -126,7 +126,7 @@ internal fun ReaderFindBar(
             decorationBox = { innerTextField ->
                 if (query.isEmpty()) {
                     Text(
-                        text = "Find in chapter…",
+                        text = "Tìm trong chương…",
                         color = contentColor.copy(alpha = 0.4f),
                         fontSize = 15.sp
                     )
@@ -148,14 +148,14 @@ internal fun ReaderFindBar(
         IconButton(onClick = onPrev, enabled = matchCount > 0) {
             Icon(
                 imageVector = Icons.Default.KeyboardArrowUp,
-                contentDescription = "Previous match",
+                contentDescription = "Kết quả trước",
                 tint = if (matchCount > 0) contentColor else contentColor.copy(alpha = 0.3f)
             )
         }
         IconButton(onClick = onNext, enabled = matchCount > 0) {
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
-                contentDescription = "Next match",
+                contentDescription = "Kết quả tiếp",
                 tint = if (matchCount > 0) contentColor else contentColor.copy(alpha = 0.3f)
             )
         }

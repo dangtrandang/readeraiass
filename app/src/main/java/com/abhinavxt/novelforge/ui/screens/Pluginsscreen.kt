@@ -89,10 +89,10 @@ fun PluginsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Source plugins") },
+                title = { Text("Plugin nguồn") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                     }
                 },
                 actions = {
@@ -100,13 +100,13 @@ fun PluginsScreen(
                         onClick = { pickFile.launch(arrayOf("*/*")) },
                         enabled = PluginsViewModel.FROM_FILE !in busy,
                     ) {
-                        Icon(Icons.Default.FileOpen, contentDescription = "Install from file")
+                        Icon(Icons.Default.FileOpen, contentDescription = "Cài từ tệp")
                     }
                     if (PluginsViewModel.REFRESHING in busy) {
                         CircularProgressIndicator(modifier = Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
                     } else {
                         IconButton(onClick = viewModel::refresh, enabled = repos.isNotEmpty()) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Refresh repositories")
+                            Icon(Icons.Default.Refresh, contentDescription = "Làm mới kho plugin")
                         }
                     }
                 },
@@ -118,9 +118,9 @@ fun PluginsScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             // ── Installed ──────────────────────────────────────────
-            item { SectionTitle("Installed") }
+            item { SectionTitle("Đã cài đặt") }
             if (installed.isEmpty()) {
-                item { Hint("No plugins installed yet. Add a repository below, or install a .js file with the file button above.") }
+                item { Hint("Chưa cài plugin nào. Thêm kho bên dưới hoặc cài tệp .js bằng nút tệp ở trên.") }
             }
             items(installed, key = { "i:" + it.id }) { plugin ->
                 val update = updates[plugin.id]
@@ -131,11 +131,11 @@ fun PluginsScreen(
                     busy = plugin.id in busy,
                 ) {
                     if (update != null) {
-                        FilledTonalButton(onClick = { viewModel.install(update) }) { Text("Update") }
+                        FilledTonalButton(onClick = { viewModel.install(update) }) { Text("Cập nhật") }
                         Spacer(Modifier.width(4.dp))
                     }
                     IconButton(onClick = { confirmUninstall = plugin }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Uninstall ${plugin.name}")
+                        Icon(Icons.Default.Delete, contentDescription = "Gỡ ${plugin.name}")
                     }
                 }
             }
@@ -146,23 +146,23 @@ fun PluginsScreen(
                     modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.weight(1f)) { SectionTitle("Repositories") }
+                    Box(Modifier.weight(1f)) { SectionTitle("Kho plugin") }
                     TextButton(onClick = { showAddRepo = true }) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(Modifier.width(4.dp))
-                        Text("Add")
+                        Text("Thêm")
                     }
                 }
             }
             if (repos.isEmpty()) {
-                item { Hint("A repository is a URL to an index.json listing plugins.") }
+                item { Hint("Kho plugin là URL trỏ đến tệp index.json liệt kê các plugin.") }
             }
             items(repos, key = { "r:$it" }) { repo ->
                 ListItem(
                     headlineContent = { Text(repo, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     trailingContent = {
                         IconButton(onClick = { viewModel.removeRepo(repo) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Remove repository")
+                            Icon(Icons.Default.Delete, contentDescription = "Xóa kho plugin")
                         }
                     },
                 )
@@ -170,18 +170,18 @@ fun PluginsScreen(
 
             // ── Available ──────────────────────────────────────────
             if (repos.isNotEmpty()) {
-                item { SectionTitle("Available") }
+                item { SectionTitle("Có sẵn") }
                 item {
                     OutlinedTextField(
                         value = query,
                         onValueChange = viewModel::setQuery,
-                        placeholder = { Text("Filter by name or language") },
+                        placeholder = { Text("Lọc theo tên hoặc ngôn ngữ") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     )
                 }
                 if (available.isEmpty() && PluginsViewModel.REFRESHING !in busy) {
-                    item { Hint(if (query.isBlank()) "Nothing new to install." else "No plugins match.") }
+                    item { Hint(if (query.isBlank()) "Không có plugin mới để cài." else "Không có plugin phù hợp.") }
                 }
                 items(available, key = { "a:" + it.id }) { entry ->
                     PluginRow(
@@ -190,7 +190,7 @@ fun PluginsScreen(
                         iconUrl = entry.iconUrl,
                         busy = entry.id in busy,
                     ) {
-                        OutlinedButton(onClick = { viewModel.install(entry) }) { Text("Install") }
+                        OutlinedButton(onClick = { viewModel.install(entry) }) { Text("Cài đặt") }
                     }
                 }
             }
@@ -201,11 +201,11 @@ fun PluginsScreen(
         var url by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAddRepo = false },
-            title = { Text("Add repository") },
+            title = { Text("Thêm kho plugin") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Plugins run code from the repository on your device. Only add repositories you trust.",
+                        "Plugin chạy mã từ kho trên thiết bị của bạn. Chỉ thêm những kho bạn tin cậy.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     OutlinedTextField(
@@ -223,24 +223,24 @@ fun PluginsScreen(
                         showAddRepo = false
                     },
                     enabled = url.isNotBlank(),
-                ) { Text("Add") }
+                ) { Text("Thêm") }
             },
-            dismissButton = { TextButton(onClick = { showAddRepo = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showAddRepo = false }) { Text("Hủy") } },
         )
     }
 
     confirmUninstall?.let { plugin ->
         AlertDialog(
             onDismissRequest = { confirmUninstall = null },
-            title = { Text("Remove ${plugin.name}?") },
-            text = { Text("Novels from this source stay in your library, but they can't be refreshed or read online until you install it again.") },
+            title = { Text("Gỡ ${plugin.name}?") },
+            text = { Text("Truyện từ nguồn này vẫn ở trong thư viện, nhưng sẽ không thể làm mới hay đọc trực tuyến cho đến khi bạn cài lại.") },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.uninstall(plugin)
                     confirmUninstall = null
-                }) { Text("Remove") }
+                }) { Text("Gỡ") }
             },
-            dismissButton = { TextButton(onClick = { confirmUninstall = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmUninstall = null }) { Text("Hủy") } },
         )
     }
 }

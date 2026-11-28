@@ -134,7 +134,7 @@ fun NovelDetailScreen(
     LaunchedEffect(exportState) {
         when (val state = exportState) {
             is com.abhinavxt.novelforge.data.tts.AudioExporter.ExportState.Completed -> {
-                snackbarHostState.showSnackbar("Audio saved: ${state.filePath}")
+                snackbarHostState.showSnackbar("Đã lưu sách nói: ${state.filePath}")
                 viewModel.audioExporter.resetState()
             }
             is com.abhinavxt.novelforge.data.tts.AudioExporter.ExportState.Error -> {
@@ -162,7 +162,7 @@ fun NovelDetailScreen(
                 IconButton(onClick = onBackClick) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Go back"
+                        contentDescription = "Quay lại"
                     )
                 }
 
@@ -175,7 +175,7 @@ fun NovelDetailScreen(
                         modifier = Modifier.weight(1f)
                     )
                     else -> Text(
-                        text = "Loading...",
+                        text = "Đang tải...",
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
@@ -185,7 +185,7 @@ fun NovelDetailScreen(
                     IconButton(onClick = { showTranslation = true }) {
                         Icon(
                             imageVector = Icons.Default.Translate,
-                            contentDescription = "Translation"
+                            contentDescription = "Dịch thuật"
                         )
                     }
                 }
@@ -194,7 +194,7 @@ fun NovelDetailScreen(
                     IconButton(onClick = { showStory = true }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Notes,
-                            contentDescription = "The story so far"
+                            contentDescription = "Tóm tắt diễn biến"
                         )
                     }
                 }
@@ -203,7 +203,7 @@ fun NovelDetailScreen(
                 IconButton(onClick = onCodexClick) {
                     Icon(
                         imageVector = Icons.Default.Groups,
-                        contentDescription = "Character codex"
+                        contentDescription = "Sổ tay nhân vật"
                     )
                 }
             }
@@ -234,7 +234,7 @@ fun NovelDetailScreen(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "Error",
+                                text = "Lỗi",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.error
                             )

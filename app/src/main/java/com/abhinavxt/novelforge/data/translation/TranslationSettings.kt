@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 
 enum class TranslationEngine(val label: String) {
-    AI("AI, with your key"),
-    ON_DEVICE("On-device")
+    AI("AI (dùng API key của bạn)"),
+    ON_DEVICE("Ngoại tuyến (trên máy)")
 }
 
 /**
@@ -24,7 +24,7 @@ enum class AiProvider(val label: String, val baseUrl: String?, val defaultModel:
     GEMINI("Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", ""),
     DEEPSEEK("DeepSeek", "https://api.deepseek.com/v1", ""),
     OPENROUTER("OpenRouter", "https://openrouter.ai/api/v1", ""),
-    CUSTOM("Other (OpenAI-compatible)", null, "")
+    CUSTOM("Khác (tương thích OpenAI)", null, "")
 }
 
 data class TranslationConfig(

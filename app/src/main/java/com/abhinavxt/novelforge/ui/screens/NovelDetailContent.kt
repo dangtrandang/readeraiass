@@ -147,11 +147,11 @@ internal fun NovelDetailContent(
     startFromChapter?.let { target ->
         AlertDialog(
             onDismissRequest = { startFromChapter = null },
-            title = { Text("Start reading here?") },
+            title = { Text("Đọc từ đây?") },
             text = {
                 Text(
-                    "Sets your reading position to Chapter ${target.number}. " +
-                            "Continue Reading will pick up from this chapter."
+                    "Đặt vị trí đọc của bạn tại Chương ${target.number}. " +
+                            "Mục Đọc tiếp sẽ bắt đầu từ chương này."
                 )
             },
             confirmButton = {
@@ -160,10 +160,10 @@ internal fun NovelDetailContent(
                         onSetReadingPosition(target)
                         startFromChapter = null
                     }
-                ) { Text("Set position") }
+                ) { Text("Đặt vị trí") }
             },
             dismissButton = {
-                TextButton(onClick = { startFromChapter = null }) { Text("Cancel") }
+                TextButton(onClick = { startFromChapter = null }) { Text("Hủy") }
             }
         )
     }
@@ -250,13 +250,13 @@ internal fun NovelDetailContent(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "$newChapterCount new chapter${if (newChapterCount > 1) "s" else ""} available!",
+                                text = "Có $newChapterCount chương mới!",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = "Since you last checked",
+                                text = "Kể từ lần kiểm tra trước",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                             )
@@ -279,7 +279,7 @@ internal fun NovelDetailContent(
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("Chapters (${novel.chapters.size})") },
+                    text = { Text("Chương (${novel.chapters.size})") },
                     icon = {
                         Icon(
                             imageVector = Icons.Default.List,
@@ -292,7 +292,7 @@ internal fun NovelDetailContent(
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("Bookmarks") },
+                    text = { Text("Đánh dấu") },
                     icon = {
                         // Show a badge with count when there are bookmarks
                         if (bookmarkCount > 0) {
@@ -396,7 +396,7 @@ internal fun NovelDetailContent(
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = "Exporting…",
+                                            text = "Đang xuất…",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.outline
                                         )
@@ -405,7 +405,7 @@ internal fun NovelDetailContent(
                                             modifier = Modifier.height(28.dp),
                                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                                         ) {
-                                            Text("Cancel", style = MaterialTheme.typography.labelSmall)
+                                            Text("Hủy", style = MaterialTheme.typography.labelSmall)
                                         }
                                     } else if (exportedCount < totalCount) {
                                         TextButton(
@@ -420,7 +420,7 @@ internal fun NovelDetailContent(
                                             )
                                             Spacer(modifier = Modifier.width(4.dp))
                                             Text(
-                                                text = if (exportedCount == 0) "Export" else "Export (${totalCount - exportedCount})",
+                                                text = if (exportedCount == 0) "Xuất âm thanh" else "Xuất (${totalCount - exportedCount})",
                                                 style = MaterialTheme.typography.labelSmall
                                             )
                                         }
@@ -429,7 +429,7 @@ internal fun NovelDetailContent(
                                             modifier = Modifier.height(28.dp),
                                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                                         ) {
-                                            Text("Range", style = MaterialTheme.typography.labelSmall)
+                                            Text("Khoảng", style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
                                 }
@@ -467,16 +467,16 @@ internal fun NovelDetailContent(
                             Spacer(modifier = Modifier.width(6.dp))
                             when (m4bBuildState) {
                                 is M4BAudiobookBuilder.BuildState.Idle ->
-                                    Text("Generate M4B Audiobook")
+                                    Text("Tạo sách nói M4B")
                                 is M4BAudiobookBuilder.BuildState.Building -> {
                                     val s = m4bBuildState as M4BAudiobookBuilder.BuildState.Building
-                                    Text("${s.phase} ${s.currentChapter}/${s.totalChapters} — Tap to Cancel")
+                                    Text("${s.phase} ${s.currentChapter}/${s.totalChapters} — Chạm để hủy")
                                 }
                                 is M4BAudiobookBuilder.BuildState.Complete ->
-                                    Text("Audiobook ready! Tap to reset")
+                                    Text("Sách nói đã sẵn sàng! Chạm để đặt lại")
                                 is M4BAudiobookBuilder.BuildState.Error -> {
                                     val s = m4bBuildState as M4BAudiobookBuilder.BuildState.Error
-                                    Text("Error — Tap to retry")
+                                    Text("Lỗi — Chạm để thử lại")
                                 }
                             }
                         }
@@ -502,7 +502,7 @@ internal fun NovelDetailContent(
                         if (m4bBuildState is M4BAudiobookBuilder.BuildState.Complete) {
                             val completeState = m4bBuildState as M4BAudiobookBuilder.BuildState.Complete
                             Text(
-                                text = "Saved: ${completeState.filePath}",
+                                text = "Đã lưu: ${completeState.filePath}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
@@ -557,14 +557,14 @@ internal fun NovelDetailContent(
                             FilterChip(
                                 selected = !showDownloadedOnly,
                                 onClick = { showDownloadedOnly = false },
-                                label = { Text("All", style = MaterialTheme.typography.labelSmall) },
+                                label = { Text("Tất cả", style = MaterialTheme.typography.labelSmall) },
                                 modifier = Modifier.height(28.dp)
                             )
                             if (downloadedCount > 0) {
                                 FilterChip(
                                     selected = showDownloadedOnly,
                                     onClick = { showDownloadedOnly = true },
-                                    label = { Text("Offline ($downloadedCount)", style = MaterialTheme.typography.labelSmall) },
+                                    label = { Text("Đã tải ($downloadedCount)", style = MaterialTheme.typography.labelSmall) },
                                     modifier = Modifier.height(28.dp)
                                 )
                             }
@@ -582,7 +582,7 @@ internal fun NovelDetailContent(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Range", style = MaterialTheme.typography.labelSmall)
+                                    Text("Khoảng", style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
@@ -600,7 +600,7 @@ internal fun NovelDetailContent(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "No chapters found for \"$searchQuery\"",
+                                text = "Không tìm thấy chương nào cho \"$searchQuery\"",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -649,13 +649,13 @@ internal fun NovelDetailContent(
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = "No bookmarks yet",
+                                    text = "Chưa có đánh dấu nào",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.outline
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Long-press any paragraph while reading to bookmark it",
+                                    text = "Nhấn giữ bất kỳ đoạn nào khi đọc để đánh dấu",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.outline,
                                     textAlign = TextAlign.Center
@@ -696,9 +696,9 @@ internal fun NovelDetailContent(
     if (showExportRangeDialog) {
         DownloadRangeDialog(
             totalChapters = novel.chapters.size,
-            title = "Export Chapters as Audio",
-            confirmLabel = "Export",
-            description = "Export a range of chapters as audio files. Already exported chapters are skipped.",
+            title = "Xuất chương thành sách nói",
+            confirmLabel = "Xuất",
+            description = "Xuất một khoảng chương thành tệp âm thanh. Các chương đã xuất sẽ được bỏ qua.",
             onConfirm = { from, to ->
                 onExportRangeAudio(from, to)
                 showExportRangeDialog = false
@@ -721,11 +721,11 @@ private fun ChapterSearchBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        placeholder = { Text("Search chapters or enter number") },
+        placeholder = { Text("Tìm chương hoặc nhập số chương") },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = "Search"
+                contentDescription = "Tìm kiếm"
             )
         },
         trailingIcon = {
@@ -733,7 +733,7 @@ private fun ChapterSearchBar(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Default.Clear,
-                        contentDescription = "Clear search"
+                        contentDescription = "Xóa tìm kiếm"
                     )
                 }
             }
@@ -741,7 +741,7 @@ private fun ChapterSearchBar(
         singleLine = true,
         shape = MaterialTheme.shapes.medium,
         supportingText = if (query.isNotBlank()) {
-            { Text("$resultCount of $totalCount chapters") }
+            { Text("$resultCount / $totalCount chương") }
         } else null
     )
 }

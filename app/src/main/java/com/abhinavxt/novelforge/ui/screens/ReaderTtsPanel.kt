@@ -165,7 +165,7 @@ internal fun TTSControlsPanel(
                     ) {
                         Icon(
                             imageVector = Icons.Default.RecordVoiceOver,
-                            contentDescription = "Voice",
+                            contentDescription = "Giọng đọc",
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -179,7 +179,7 @@ internal fun TTSControlsPanel(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Settings,
-                        contentDescription = "Settings",
+                        contentDescription = "Cài đặt",
                         modifier = Modifier.size(20.dp),
                         tint = if (showSettings) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant
@@ -195,7 +195,7 @@ internal fun TTSControlsPanel(
                         Icon(
                             imageVector = if (sleepMode != SleepTimerMode.NONE)
                                 Icons.Default.Timer else Icons.Default.TimerOff,
-                            contentDescription = "Sleep timer",
+                            contentDescription = "Hẹn giờ tắt",
                             modifier = Modifier.size(20.dp),
                             tint = if (sleepMode != SleepTimerMode.NONE)
                                 MaterialTheme.colorScheme.primary
@@ -231,7 +231,7 @@ internal fun TTSControlsPanel(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Close",
+                        contentDescription = "Đóng",
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -241,11 +241,11 @@ internal fun TTSControlsPanel(
             // Sleep timer status — shown when a timer is active
             if (sleepMode != SleepTimerMode.NONE) {
                 val timerText = if (sleepMode == SleepTimerMode.END_OF_CHAPTER) {
-                    "⏱ Stopping at end of chapter"
+                    "⏱ Dừng khi hết chương"
                 } else if (sleepRemainingMs > 0) {
                     val mins = (sleepRemainingMs / 60_000).toInt()
                     val secs = ((sleepRemainingMs % 60_000) / 1000).toInt()
-                    "⏱ Sleep in ${mins}:${String.format("%02d", secs)}"
+                    "⏱ Tắt sau ${mins}:${String.format("%02d", secs)}"
                 } else {
                     "⏱ ${sleepMode.label}"
                 }
@@ -288,7 +288,7 @@ internal fun TTSControlsPanel(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Stop,
-                        contentDescription = "Stop",
+                        contentDescription = "Dừng",
                         modifier = Modifier.size(20.dp),
                         tint = if (ttsState != TTSState.IDLE)
                             MaterialTheme.colorScheme.onSurface
@@ -306,7 +306,7 @@ internal fun TTSControlsPanel(
                 ) {
                     Icon(
                         imageVector = Icons.Default.SkipPrevious,
-                        contentDescription = "Previous",
+                        contentDescription = "Câu trước",
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -355,7 +355,7 @@ internal fun TTSControlsPanel(
                                     Icons.Default.Pause
                                 else
                                     Icons.Default.PlayArrow,
-                                contentDescription = if (ttsState == TTSState.PLAYING) "Pause" else "Play",
+                                contentDescription = if (ttsState == TTSState.PLAYING) "Tạm dừng" else "Phát",
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(26.dp)
                             )
@@ -373,7 +373,7 @@ internal fun TTSControlsPanel(
                 ) {
                     Icon(
                         imageVector = Icons.Default.SkipNext,
-                        contentDescription = "Next",
+                        contentDescription = "Câu sau",
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -390,7 +390,7 @@ internal fun TTSControlsPanel(
             val casting = ttsManager.voiceCasting
             if (showSettings && castVoices != null && casting != null) {
                 Spacer(modifier = Modifier.height(4.dp))
-                TextButton(onClick = { showCharacterVoices = true }) { Text("Character voices") }
+                TextButton(onClick = { showCharacterVoices = true }) { Text("Giọng nhân vật") }
                 if (showCharacterVoices) {
                     com.abhinavxt.novelforge.ui.components.CharacterVoicesSheet(
                         novelId = novelId,
@@ -405,7 +405,7 @@ internal fun TTSControlsPanel(
             if (ttsState == TTSState.ERROR) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "TTS Error — check device settings",
+                    text = "Lỗi TTS — kiểm tra cài đặt giọng đọc thiết bị",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center
@@ -425,7 +425,7 @@ internal fun TTSControlsPanel(
                     )
 
                     SettingSlider(
-                        label = "Speed",
+                        label = "Tốc độ",
                         value = ttsSettings.speed,
                         valueDisplay = String.format("%.1fx", ttsSettings.speed),
                         onValueChange = { ttsManager.setSpeed(it) },
@@ -436,7 +436,7 @@ internal fun TTSControlsPanel(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     SettingSlider(
-                        label = "Pitch",
+                        label = "Cao độ",
                         value = ttsSettings.pitch,
                         valueDisplay = String.format("%.1f", ttsSettings.pitch),
                         onValueChange = { ttsManager.setPitch(it) },
@@ -447,7 +447,7 @@ internal fun TTSControlsPanel(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     SettingSlider(
-                        label = "Volume",
+                        label = "Âm lượng",
                         value = ttsSettings.volume,
                         valueDisplay = "${(ttsSettings.volume * 100).toInt()}%",
                         onValueChange = { ttsManager.setVolume(it) },
@@ -457,7 +457,7 @@ internal fun TTSControlsPanel(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     SettingSlider(
-                        label = "Sentence Gap",
+                        label = "Nghỉ giữa câu",
                         value = ttsSettings.sentencePauseMs.toFloat(),
                         valueDisplay = "${ttsSettings.sentencePauseMs}ms",
                         onValueChange = { ttsManager.setSentencePause(it.toLong()) },
@@ -468,7 +468,7 @@ internal fun TTSControlsPanel(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     SettingSlider(
-                        label = "Paragraph Gap",
+                        label = "Nghỉ giữa đoạn",
                         value = ttsSettings.paragraphPauseMs.toFloat(),
                         valueDisplay = "${ttsSettings.paragraphPauseMs}ms",
                         onValueChange = { ttsManager.setParagraphPause(it.toLong()) },
@@ -480,7 +480,7 @@ internal fun TTSControlsPanel(
 
                     // Chapter export format; read when an export starts
                     val exportFormat by ttsManager.exportFormatFlow.collectAsState()
-                    Text("Audio export format", style = MaterialTheme.typography.bodyMedium)
+                    Text("Định dạng xuất âm thanh", style = MaterialTheme.typography.bodyMedium)
                     Row(
                         modifier = Modifier.selectableGroup(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -492,13 +492,13 @@ internal fun TTSControlsPanel(
                                 label = { Text(label) },
                                 modifier = Modifier.semantics {
                                     role = Role.RadioButton
-                                    contentDescription = "Audio export format: $label"
+                                    contentDescription = "Định dạng xuất âm thanh: $label"
                                 }
                             )
                         }
                     }
                     Text(
-                        "AAC (.m4a): about 4\u00d7 smaller than WAV",
+                        "AAC (.m4a): nhẹ hơn khoảng 4 lần so với WAV",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -516,7 +516,7 @@ internal fun TTSControlsPanel(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Get Neural Voices")
+                        Text("Tải giọng Neural")
                     }
                 }
             }
@@ -577,10 +577,10 @@ private fun VoiceSelectorDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Select Voice") },
+        title = { Text("Chọn giọng đọc") },
         text = {
             if (voices.isEmpty()) {
-                Text("No voices available. Please check your device TTS settings.")
+                Text("Không có giọng đọc nào. Vui lòng kiểm tra cài đặt TTS trên thiết bị.")
             } else {
                 LazyColumn(
                     modifier = Modifier
@@ -594,7 +594,7 @@ private fun VoiceSelectorDialog(
                     groupedVoices.forEach { (engine: String, engineVoices: List<VoiceInfo>) ->
                         item {
                             Text(
-                                text = engine.ifBlank { "Voices" },
+                                text = engine.ifBlank { "Giọng đọc" },
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(vertical = 8.dp)
@@ -621,7 +621,7 @@ private fun VoiceSelectorDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close")
+                Text("Đóng")
             }
         }
     )
@@ -656,9 +656,9 @@ private fun VoiceItem(
                 )
                 Text(
                     text = if (voice.isDownloaded)
-                        "Available offline"
+                        "Sẵn sàng ngoại tuyến"
                     else
-                        "Not downloaded",
+                        "Chưa tải",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -667,7 +667,7 @@ private fun VoiceItem(
             if (isSelected) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Selected",
+                    contentDescription = "Đã chọn",
                     tint = MaterialTheme.colorScheme.primary
                 )
             }

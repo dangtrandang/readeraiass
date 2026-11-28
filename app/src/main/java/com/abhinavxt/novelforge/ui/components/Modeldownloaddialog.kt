@@ -82,18 +82,18 @@ fun ModelDownloadDialog(
                 ) {
                     Column {
                         Text(
-                            text = "Voice Models",
+                            text = "Mô hình giọng đọc",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${catalogByLanguage.values.sumOf { it.size }} voices in ${catalogByLanguage.size} languages",
+                            text = "${catalogByLanguage.values.sumOf { it.size }} giọng đọc · ${catalogByLanguage.size} ngôn ngữ",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                        Icon(Icons.Default.Close, contentDescription = "Đóng")
                     }
                 }
 
@@ -107,7 +107,7 @@ fun ModelDownloadDialog(
                         FilterChip(
                             selected = selectedLanguage == null,
                             onClick = { selectedLanguage = null },
-                            label = { Text("All") }
+                            label = { Text("Tất cả") }
                         )
                     }
                     items(catalogByLanguage.keys.toList()) { langCode ->
@@ -229,11 +229,11 @@ private fun ModelCard(
                         ) {
                             Icon(
                                 Icons.Default.Download,
-                                contentDescription = "Download",
+                                contentDescription = "Tải xuống",
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Download", style = MaterialTheme.typography.labelSmall)
+                            Text("Tải xuống", style = MaterialTheme.typography.labelSmall)
                         }
                     }
 
@@ -259,7 +259,7 @@ private fun ModelCard(
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Extracting…", style = MaterialTheme.typography.labelSmall)
+                            Text("Đang giải nén…", style = MaterialTheme.typography.labelSmall)
                         }
                     }
 
@@ -267,13 +267,13 @@ private fun ModelCard(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 Icons.Default.CheckCircle,
-                                contentDescription = "Downloaded",
+                                contentDescription = "Đã tải",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                "Ready",
+                                "Sẵn sàng",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -284,7 +284,7 @@ private fun ModelCard(
                             ) {
                                 Icon(
                                     Icons.Default.Delete,
-                                    contentDescription = "Delete",
+                                    contentDescription = "Xóa",
                                     modifier = Modifier.size(16.dp),
                                     tint = MaterialTheme.colorScheme.error
                                 )
@@ -295,7 +295,7 @@ private fun ModelCard(
                     is DownloadState.Error -> {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                "Failed",
+                                "Thất bại",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -303,7 +303,7 @@ private fun ModelCard(
                                 onClick = onDownload,
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                             ) {
-                                Text("Retry", style = MaterialTheme.typography.labelSmall)
+                                Text("Thử lại", style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }

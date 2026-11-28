@@ -41,14 +41,14 @@ import com.abhinavxt.novelforge.util.NetworkMonitor
 
 
 sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
-    object Home : Screen("home", "Home", Icons.Default.Home)
-    object Search : Screen("search", "Search", Icons.Default.Search)
-    object Library : Screen("library", "Library", Icons.Default.MenuBook)
-    object Settings : Screen("settings", "Settings", Icons.Default.Settings)
+    object Home : Screen("home", "Trang chủ", Icons.Default.Home)
+    object Search : Screen("search", "Tìm kiếm", Icons.Default.Search)
+    object Library : Screen("library", "Thư viện", Icons.Default.MenuBook)
+    object Settings : Screen("settings", "Cài đặt", Icons.Default.Settings)
 
     object Detail : Screen(
         route = "detail/{novelId}/{novelUrl}",
-        title = "Detail",
+        title = "Chi tiết",
         icon = Icons.Default.MenuBook
     ) {
         fun createRoute(novelId: String, novelUrl: String): String {
@@ -63,7 +63,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
         // normal progress restore. Optional query args don't affect
         // existing callers.
         route = "reader/{novelId}/{chapterId}/{chapterUrl}/{novelUrl}?targetParagraph={targetParagraph}",
-        title = "Reader",
+        title = "Trình đọc",
         icon = Icons.Default.MenuBook
     ) {
         fun createRoute(
@@ -82,25 +82,25 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
 
     object Highlights : Screen(
         route = "highlights",
-        title = "Highlights",
+        title = "Ghi chú đoạn",
         icon = Icons.Default.MenuBook
     )
 
     object Vocabulary : Screen(
         route = "vocabulary",
-        title = "Vocabulary",
+        title = "Từ vựng",
         icon = Icons.Default.MenuBook
     )
 
     object TextSearch : Screen(
         route = "text_search",
-        title = "Search in Books",
+        title = "Tìm trong truyện",
         icon = Icons.Default.Search
     )
 
     object Codex : Screen(
         route = "codex/{novelId}?name={name}",
-        title = "Codex",
+        title = "Sổ tay nhân vật",
         icon = Icons.Default.Search
     ) {
         // name: an entry to open straight away (from the reader's Define sheet).
@@ -110,7 +110,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
 
     object CodexGraph : Screen(
         route = "codex_graph/{novelId}",
-        title = "Relationship Graph",
+        title = "Sơ đồ quan hệ",
         icon = Icons.Default.Search
     ) {
         fun createRoute(novelId: String) = "codex_graph/$novelId"
@@ -118,31 +118,31 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
 
     object Downloads : Screen(
         route = "downloads",
-        title = "Downloads",
+        title = "Tải xuống",
         icon = Icons.Default.Download
     )
 
     object Updates : Screen(
         route = "updates",
-        title = "Updates",
+        title = "Cập nhật",
         icon = Icons.Default.MenuBook
     )
 
     object History : Screen(
         route = "history",
-        title = "Reading History",
+        title = "Lịch sử đọc",
         icon = Icons.Default.MenuBook
     )
 
     object AudioLibrary : Screen(
         route = "audio_library",
-        title = "Audio",
+        title = "Sách nói",
         icon = Icons.Default.LibraryMusic
     )
 
     object AudioChapters : Screen(
         route = "audio_chapters/{folderName}",
-        title = "Audio Chapters",
+        title = "Chương sách nói",
         icon = Icons.Default.LibraryMusic
     ) {
         fun createRoute(folderName: String): String {
@@ -153,7 +153,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
 
     object AudioPlayer : Screen(
         route = "audio_player/{folderName}/{filePath}",
-        title = "Audio Player",
+        title = "Trình phát sách nói",
         icon = Icons.Default.LibraryMusic
     ) {
         fun createRoute(folderName: String, filePath: String): String {
@@ -165,31 +165,31 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
 
     object Pronunciation : Screen(
         route = "pronunciation",
-        title = "Pronunciation",
+        title = "Phát âm",
         icon = Icons.Default.MenuBook
     )
 
     object ReadingStats : Screen(
         route = "reading_stats",
-        title = "Reading Stats",
+        title = "Thống kê đọc",
         icon = Icons.Default.MenuBook
     )
 
     object Changelog : Screen(
         route = "changelog",
-        title = "Changelog",
+        title = "Nhật ký thay đổi",
         icon = Icons.Default.MenuBook
     )
 
     object Guide : Screen(
         route = "guide",
-        title = "Guide",
+        title = "Hướng dẫn",
         icon = Icons.Default.MenuBook
     )
 
     object Plugins : Screen(
         route = "plugins",
-        title = "Source plugins",
+        title = "Tiện ích nguồn",
         icon = Icons.Default.MenuBook
     )
 
@@ -206,19 +206,19 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
 
     object Opds : Screen(
         route = "opds",
-        title = "Book catalogs",
+        title = "Danh mục sách",
         icon = Icons.Default.MenuBook
     )
 
     object Browse : Screen(
         route = "browse",
-        title = "Browse",
+        title = "Khám phá",
         icon = Icons.Default.MenuBook
     )
 
     object ImportFromUrl : Screen(
         route = "import_from_url/{url}",
-        title = "Add Novel",
+        title = "Thêm truyện",
         icon = Icons.Default.MenuBook
     ) {
         fun createRoute(url: String): String {
@@ -231,7 +231,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
 
     object Browser : Screen(
         route = "browser?url={url}",
-        title = "Browser",
+        title = "Trình duyệt",
         icon = Icons.Default.Search
     ) {
         fun createRoute(url: String = ""): String =

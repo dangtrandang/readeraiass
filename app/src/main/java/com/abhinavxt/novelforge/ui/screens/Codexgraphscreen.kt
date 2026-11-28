@@ -86,10 +86,10 @@ fun CodexGraphScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Relationship Graph") },
+                title = { Text("Sơ đồ quan hệ") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                     }
                 }
             )
@@ -131,9 +131,9 @@ fun CodexGraphScreen(
             (uiState as? GraphUiState.Ready)?.let { state ->
                 val hint = when {
                     selected >= 0 ->
-                        "${state.nodes[selected].name} — tap another character to see their shared chapters"
-                    else -> "Tap a character, then a second one · pinch to zoom" +
-                            if (state.ceiling != Int.MAX_VALUE) " · up to Ch. ${state.ceiling}" else ""
+                        "${state.nodes[selected].name} — chạm nhân vật khác để xem các chương xuất hiện cùng nhau"
+                    else -> "Chạm một nhân vật, rồi chạm người thứ hai · chụm để thu phóng" +
+                            if (state.ceiling != Int.MAX_VALUE) " · đến Ch. ${state.ceiling}" else ""
                 }
                 Surface(
                     modifier = Modifier
@@ -163,7 +163,7 @@ fun CodexGraphScreen(
                     style = MaterialTheme.typography.headlineSmall
                 )
                 Text(
-                    text = "Together in ${pair.shared.size} chapter${if (pair.shared.size == 1) "" else "s"}",
+                    text = "Xuất hiện cùng nhau trong ${pair.shared.size} chương",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

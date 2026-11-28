@@ -78,7 +78,7 @@ fun FinishedBadge(modifier: Modifier = Modifier, size: Dp = 18.dp) {
         Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
             Icon(
                 imageVector = Icons.Default.Check,
-                contentDescription = "Finished",
+                contentDescription = "Đã đọc xong",
                 modifier = Modifier.size(size * 0.65f)
             )
         }

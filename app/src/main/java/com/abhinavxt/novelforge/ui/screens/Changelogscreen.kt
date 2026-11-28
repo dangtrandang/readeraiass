@@ -46,10 +46,10 @@ fun ChangelogScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Changelog") },
+                title = { Text("Nhật ký thay đổi") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                     }
                 }
             )
@@ -118,7 +118,7 @@ private fun ChangelogEntry(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Latest",
+                            text = "Mới nhất",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )

@@ -169,7 +169,7 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings") }
+                title = { Text("Cài đặt") }
             )
         }
     ) { padding ->
@@ -182,7 +182,7 @@ fun SettingsScreen(
         ) {
             // ── Appearance Section ────────────────────────────────
             Text(
-                text = "Appearance",
+                text = "Giao diện",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -202,7 +202,7 @@ fun SettingsScreen(
             var showFontSheet by remember { mutableStateOf(false) }
 
             AppearanceRow(
-                title = "Theme",
+                title = "Chủ đề",
                 value = currentAppTheme.label +
                         if (currentAppTheme == AppTheme.DEFAULT) " · ${currentThemeMode.label}" else "",
                 onClick = { showThemeSheet = true },
@@ -218,7 +218,7 @@ fun SettingsScreen(
             // carry their own canonical accents.
             if (currentAppTheme == AppTheme.DEFAULT) {
                 AppearanceRow(
-                    title = "Accent color",
+                    title = "Màu nhấn",
                     value = currentColorScheme.label,
                     onClick = { showColorSheet = true },
                     leading = {
@@ -237,7 +237,7 @@ fun SettingsScreen(
             }
 
             AppearanceRow(
-                title = "Font",
+                title = "Phông chữ",
                 value = currentAppFont.label,
                 onClick = { showFontSheet = true },
                 leading = {
@@ -253,10 +253,10 @@ fun SettingsScreen(
 
             val einkOn by themePreferences.einkMode.collectAsState()
             PrivacySwitchRow(
-                title = "E-ink mode",
-                summary = "No animations, ripples or smooth scrolling. Turning it on also sets " +
-                        "the app and reader to black on white and the reader to paged mode; " +
-                        "turning it off puts them back.",
+                title = "Chế độ E-ink",
+                summary = "Tắt hoạt ảnh, hiệu ứng chạm và cuộn mượt. Khi bật cũng chuyển " +
+                        "ứng dụng và trình đọc sang nền trắng chữ đen, chế độ lật trang; " +
+                        "tắt đi sẽ khôi phục lại.",
                 checked = einkOn,
                 onCheckedChange = { on ->
                     scope.launch {
@@ -270,8 +270,8 @@ fun SettingsScreen(
 
             val coverAccentOn by themePreferences.coverAccent.collectAsState()
             PrivacySwitchRow(
-                title = "Colour book pages from their cover",
-                summary = "Tints a book's page with a colour from its cover. Off in E-ink mode.",
+                title = "Tô màu trang truyện theo ảnh bìa",
+                summary = "Phối màu trang chi tiết truyện theo màu ảnh bìa. Tắt khi dùng chế độ E-ink.",
                 checked = coverAccentOn,
                 onCheckedChange = themePreferences::setCoverAccent
             )
@@ -310,7 +310,7 @@ fun SettingsScreen(
 
             // Dictionary Language
             Text(
-                text = "Dictionary Language",
+                text = "Ngôn ngữ từ điển",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -318,7 +318,7 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Words you select in the reader will be looked up in this language",
+                text = "Từ bạn chọn trong trình đọc sẽ được tra bằng ngôn ngữ này",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -372,7 +372,7 @@ fun SettingsScreen(
 
             // ── Library Folder Section ───────────────────────────
             Text(
-                text = "Library Folder",
+                text = "Thư mục thư viện",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -380,11 +380,10 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Point NovelForge at a folder of .epub, .txt or .md files " +
-                        "you already keep on this device. Scanning imports the ones " +
-                        "it hasn't seen before. Nothing in the folder is moved, " +
-                        "renamed or deleted, so it's safe to share with another " +
-                        "reader app.",
+                text = "Trỏ NovelForge tới thư mục chứa các tệp .epub, .txt hoặc .md " +
+                        "có sẵn trên thiết bị. Quét sẽ tự động nhập các tệp mới. " +
+                        "Không có tệp nào bị di chuyển, đổi tên hay xóa, nên hoàn toàn " +
+                        "an toàn khi dùng chung với ứng dụng đọc khác.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -433,8 +432,8 @@ fun SettingsScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = when {
-                            libraryFolder == null -> "No folder chosen"
-                            !libraryFolderAccessible -> "Folder access was revoked"
+                            libraryFolder == null -> "Chưa chọn thư mục"
+                            !libraryFolderAccessible -> "Quyền truy cập thư mục đã bị thu hồi"
                             else -> Uri.decode(
                                 Uri.parse(libraryFolder).lastPathSegment ?: libraryFolder
                             )
@@ -445,16 +444,16 @@ fun SettingsScreen(
                     Text(
                         text = when {
                             libraryFolder == null ->
-                                "Choose one, then scan from the + button in your library"
+                                "Chọn một thư mục, rồi quét từ nút + trong thư viện"
                             !libraryFolderAccessible ->
-                                "Choose the folder again to restore access"
+                                "Chọn lại thư mục để khôi phục quyền truy cập"
                             else -> {
                                 val last = LibraryFolder.getLastScanTime(context)
                                 if (last > 0L) {
-                                    "Last scanned " + android.text.format.DateUtils
+                                    "Quét lần cuối " + android.text.format.DateUtils
                                         .getRelativeTimeSpanString(last)
                                 } else {
-                                    "Not scanned yet"
+                                    "Chưa quét lần nào"
                                 }
                             }
                         },
@@ -467,8 +466,8 @@ fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { libraryFolderPicker.launch(null) }) {
                             Text(
-                                if (libraryFolder == null) "Choose folder"
-                                else "Change folder"
+                                if (libraryFolder == null) "Chọn thư mục"
+                                else "Đổi thư mục"
                             )
                         }
                         if (libraryFolder != null) {
@@ -479,7 +478,7 @@ fun SettingsScreen(
                                     libraryFolderAccessible = false
                                 }
                             ) {
-                                Text("Forget")
+                                Text("Gỡ bỏ")
                             }
                         }
                     }
@@ -492,14 +491,13 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Import new books archived",
+                                text = "Nhập sách mới ở dạng lưu trữ (Archive)",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Text(
-                                text = "Leaves each book's text in its file until " +
-                                        "you open it, so the app doesn't keep a second " +
-                                        "copy. For folders of hundreds or thousands " +
-                                        "of books.",
+                                text = "Giữ văn bản trong tệp gốc cho đến khi bạn mở sách, " +
+                                        "giúp ứng dụng không lưu bản sao thứ hai. Phù hợp với " +
+                                        "thư mục có hàng trăm hoặc hàng nghìn cuốn sách.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -526,10 +524,9 @@ fun SettingsScreen(
                         ) {
                             Text(
                                 if (ignoredCleared) {
-                                    "They'll come back on the next scan"
+                                    "Sẽ được nhập lại trong lần quét tới"
                                 } else {
-                                    val files = if (ignoredCount == 1) "file" else "files"
-                                    "Re-import $ignoredCount removed $files"
+                                    "Nhập lại $ignoredCount tệp đã xóa"
                                 }
                             )
                         }
@@ -552,7 +549,7 @@ fun SettingsScreen(
 
             // ── Backup & Restore Section ─────────────────────────
             Text(
-                text = "Backup & Restore",
+                text = "Sao lưu & Khôi phục",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -560,7 +557,7 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Save your library, reading progress, and settings to a file. Restore on any device.",
+                text = "Lưu thư viện, tiến độ đọc và cài đặt ra tệp. Khôi phục trên bất kỳ thiết bị nào.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -605,7 +602,7 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Automatic daily backups",
+                                text = "Tự động sao lưu hằng ngày",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Medium
                             )
@@ -613,13 +610,13 @@ fun SettingsScreen(
                                 text = if (autoBackupFolder != null) {
                                     val last = AutoBackupWorker.getLastBackupTime(context)
                                     if (last > 0L) {
-                                        "Keeps the 5 newest · last: " +
+                                        "Giữ 5 bản mới nhất · lần cuối: " +
                                                 android.text.format.DateUtils.getRelativeTimeSpanString(last)
                                     } else {
-                                        "Keeps the 5 newest backups"
+                                        "Giữ 5 bản sao lưu mới nhất"
                                     }
                                 } else {
-                                    "Choose a folder to enable"
+                                    "Chọn thư mục để bật"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -643,8 +640,8 @@ fun SettingsScreen(
 
                     TextButton(onClick = { folderPickerLauncher.launch(null) }) {
                         Text(
-                            text = if (autoBackupFolder == null) "Choose backup folder"
-                            else "Change backup folder"
+                            text = if (autoBackupFolder == null) "Chọn thư mục sao lưu"
+                            else "Đổi thư mục sao lưu"
                         )
                     }
                 }
@@ -676,12 +673,12 @@ fun SettingsScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Create Backup",
+                            text = "Tạo bản sao lưu",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "Export library, progress & settings",
+                            text = "Xuất thư viện, tiến độ & cài đặt",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -694,7 +691,7 @@ fun SettingsScreen(
                         },
                         enabled = backupState !is BackupUiState.Loading
                     ) {
-                        Text("Backup")
+                        Text("Sao lưu")
                     }
                 }
             }
@@ -725,12 +722,12 @@ fun SettingsScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Restore Backup",
+                            text = "Khôi phục bản sao lưu",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "Import from backup file",
+                            text = "Nhập từ tệp sao lưu",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -742,7 +739,7 @@ fun SettingsScreen(
                         },
                         enabled = backupState !is BackupUiState.Loading
                     ) {
-                        Text("Restore")
+                        Text("Khôi phục")
                     }
                 }
             }
@@ -769,19 +766,19 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            text = "What's included in backup:",
+                            text = "Nội dung trong bản sao lưu:",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Medium
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "• Library (all added novels)\n" +
-                                    "• Reading progress & position\n" +
-                                    "• Downloaded chapters (optional)\n" +
-                                    "• Bookmarks & notes\n" +
-                                    "• Pronunciation dictionary\n" +
-                                    "• Reader settings (font, theme)\n" +
-                                    "• TTS settings",
+                            text = "• Thư viện (toàn bộ truyện đã thêm)\n" +
+                                    "• Tiến độ & vị trí đọc\n" +
+                                    "• Các chương đã tải (tùy chọn)\n" +
+                                    "• Dấu trang & ghi chú\n" +
+                                    "• Từ điển phát âm\n" +
+                                    "• Cài đặt trình đọc (phông chữ, chủ đề)\n" +
+                                    "• Cài đặt TTS",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -795,7 +792,7 @@ fun SettingsScreen(
 
             // ── Sync Section ─────────────────────────────────────
             Text(
-                text = "Sync",
+                text = "Đồng bộ",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -812,7 +809,7 @@ fun SettingsScreen(
 
             // ── TTS Section ─────────────────────────────────────
             Text(
-                text = "Text-to-Speech",
+                text = "Đọc văn bản (TTS)",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -836,16 +833,16 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Keep playing when you leave a chapter",
+                        text = "Tiếp tục phát khi rời khỏi chương",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
                         text = if (ttsSettingsState.continueOnExit) {
-                            "Playback continues in the background. Stop it from " +
-                                    "the notification or the reader's stop button."
+                            "Tiếp tục phát ở nền. Dừng phát từ thông báo " +
+                                    "hoặc nút dừng trong trình đọc."
                         } else {
-                            "Playback stops when you go back from the reader."
+                            "Dừng phát khi bạn thoát khỏi trình đọc."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -880,12 +877,12 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Pronunciation Dictionary",
+                            text = "Từ điển phát âm",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "Fix mispronounced character names",
+                            text = "Sửa tên nhân vật bị đọc sai",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -899,7 +896,7 @@ fun SettingsScreen(
 
             // ── Updates Section ──────────────────────────────────
             Text(
-                text = "Chapter Updates",
+                text = "Cập nhật chương",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -938,12 +935,12 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Check for new chapters",
+                        text = "Kiểm tra chương mới",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "Periodically check library novels for updates",
+                        text = "Định kỳ kiểm tra cập nhật cho truyện trong thư viện",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -967,7 +964,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Check every",
+                    text = "Kiểm tra mỗi",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -985,7 +982,7 @@ fun SettingsScreen(
                                     context, true, hours
                                 )
                             },
-                            label = { Text("${hours}h") }
+                            label = { Text("${hours}g") }
                         )
                     }
                 }
@@ -1001,12 +998,12 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Auto-download new chapters",
+                            text = "Tự động tải chương mới",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "Download chapters automatically when found",
+                            text = "Tự động tải chương khi phát hiện có chương mới",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1030,7 +1027,7 @@ fun SettingsScreen(
                         com.abhinavxt.novelforge.worker.UpdateCheckerWorker.runNow(context)
                     }
                 ) {
-                    Text("Check Now")
+                    Text("Kiểm tra ngay")
                 }
             }
 
@@ -1045,12 +1042,12 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Download over Wi-Fi only",
+                        text = "Chỉ tải qua Wi-Fi",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "Chapter downloads wait for an unmetered connection",
+                        text = "Chờ kết nối không tính cước để tải chương",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1071,12 +1068,12 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Delete chapters after reading",
+                        text = "Xóa chương sau khi đọc",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "Frees space as you go. Keeps chapters you highlighted, bookmarked or translated.",
+                        text = "Giải phóng bộ nhớ khi đọc xong. Vẫn giữ chương có đánh dấu, dấu trang hoặc bản dịch.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1111,12 +1108,12 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Downloads",
+                            text = "Tải xuống",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "The download queue and the space each book uses",
+                            text = "Hàng đợi tải xuống và dung lượng từng truyện",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1130,7 +1127,7 @@ fun SettingsScreen(
 
             // ── Reading Stats Section ────────────────────────────
             Text(
-                text = "Reading",
+                text = "Đọc truyện",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -1158,12 +1155,12 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Reading Stats",
+                            text = "Thống kê đọc",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "Words read, time spent, streaks",
+                            text = "Số từ đã đọc, thời gian, chuỗi ngày",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1195,12 +1192,12 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Source plugins",
+                                text = "Plugin nguồn truyện",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "Add sources from plugin repositories",
+                                text = "Thêm nguồn từ các kho plugin",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1209,7 +1206,7 @@ fun SettingsScreen(
                 }
             }
 
-            TextButton(onClick = onNavigateToGuide) { Text("Guide") }
+            TextButton(onClick = onNavigateToGuide) { Text("Hướng dẫn") }
 
             Spacer(modifier = Modifier.height(24.dp))
             HorizontalDivider()
@@ -1217,7 +1214,7 @@ fun SettingsScreen(
 
             // ── Translation Section ──────────────────────────────
             Text(
-                text = "Translation",
+                text = "Dịch truyện",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -1232,7 +1229,7 @@ fun SettingsScreen(
 
             // ── Privacy Section ──────────────────────────────────
             Text(
-                text = "Privacy",
+                text = "Quyền riêng tư",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -1240,14 +1237,14 @@ fun SettingsScreen(
             val appLockOn by themePreferences.appLock.collectAsState()
             val incognitoOn by themePreferences.incognito.collectAsState()
             PrivacySwitchRow(
-                title = "App lock",
-                summary = "Ask for your fingerprint, face or screen lock when you open " +
-                        "the app and after a minute away. Hides the app in Recents.",
+                title = "Khóa ứng dụng",
+                summary = "Yêu cầu vân tay, khuôn mặt hoặc khóa màn hình khi mở " +
+                        "ứng dụng và sau một phút rời đi. Ẩn ứng dụng trong Ứng dụng gần đây.",
                 checked = appLockOn,
                 onCheckedChange = { on ->
                     if (on && !com.abhinavxt.novelforge.ui.components.AppLock.hasScreenLock(context)) {
                         android.widget.Toast.makeText(
-                            context, "Set a screen lock in Android settings first", android.widget.Toast.LENGTH_LONG
+                            context, "Hãy thiết lập khóa màn hình trong Cài đặt Android trước", android.widget.Toast.LENGTH_LONG
                         ).show()
                     } else {
                         themePreferences.setAppLock(on)
@@ -1255,9 +1252,9 @@ fun SettingsScreen(
                 }
             )
             PrivacySwitchRow(
-                title = "Incognito mode",
-                summary = "Reading isn't recorded in history, stats, streaks or your daily " +
-                        "goal. Your place in each book still saves.",
+                title = "Chế độ ẩn danh",
+                summary = "Không ghi lại lịch sử đọc, thống kê, chuỗi ngày hay mục tiêu " +
+                        "hằng ngày. Vị trí đọc trong từng sách vẫn được lưu.",
                 checked = incognitoOn,
                 onCheckedChange = themePreferences::setIncognito
             )
@@ -1268,7 +1265,7 @@ fun SettingsScreen(
 
             // ── About Section ────────────────────────────────────
             Text(
-                text = "About",
+                text = "Giới thiệu",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -1283,7 +1280,7 @@ fun SettingsScreen(
                 fontWeight = FontWeight.Medium
             )
             Text(
-                text = "Read web novels offline with neural TTS, highlights, audio export, and bookmarks.",
+                text = "Đọc truyện mạng ngoại tuyến với TTS giọng đọc AI, đánh dấu, xuất âm thanh và dấu trang.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1312,12 +1309,12 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Changelog",
+                            text = "Nhật ký thay đổi",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "Version history and release notes",
+                            text = "Lịch sử phiên bản và ghi chú phát hành",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1346,16 +1343,16 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "License — MIT",
+                        text = "Giấy phép — MIT",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Copyright © 2026 Abhinav\n\n" +
-                                "Free and open source under the MIT License. " +
-                                "Provided as is, without warranty of any kind.\n\n" +
-                                "Tap to read the full license.",
+                        text = "Bản quyền © 2026 Abhinav\n\n" +
+                                "Miễn phí và mã nguồn mở theo Giấy phép MIT. " +
+                                "Cung cấp nguyên trạng, không kèm bất kỳ bảo đảm nào.\n\n" +
+                                "Nhấn để đọc toàn văn giấy phép.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1391,12 +1388,12 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Source code",
+                            text = "Mã nguồn",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "Read, fork, or report a bug on GitHub",
+                            text = "Xem mã, fork hoặc báo lỗi trên GitHub",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1415,14 +1412,14 @@ fun SettingsScreen(
         }
         is BackupUiState.BackupSuccess -> {
             SuccessDialog(
-                title = "Backup Complete",
+                title = "Sao lưu hoàn tất",
                 message = state.message,
                 onDismiss = { viewModel.dismissMessage() }
             )
         }
         is BackupUiState.RestoreSuccess -> {
             SuccessDialog(
-                title = "Restore Complete",
+                title = "Khôi phục hoàn tất",
                 message = state.message,
                 onDismiss = { viewModel.dismissMessage() }
             )
@@ -1494,7 +1491,7 @@ private fun ColorCircle(
             if (isSelected) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Selected",
+                    contentDescription = "Đã chọn",
                     tint = Color.White,
                     modifier = Modifier.size(20.dp)
                 )
@@ -1621,7 +1618,7 @@ private fun ThemePickerSheet(
         ) {
             item {
                 Text(
-                    text = "App Theme",
+                    text = "Chủ đề ứng dụng",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
@@ -1650,7 +1647,7 @@ private fun ThemePickerSheet(
 
             item {
                 Text(
-                    text = "Light",
+                    text = "Sáng",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(bottom = 6.dp)
@@ -1669,7 +1666,7 @@ private fun ThemePickerSheet(
 
             item {
                 Text(
-                    text = "Dark",
+                    text = "Tối",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(bottom = 6.dp)
@@ -1702,21 +1699,21 @@ private fun ThemePickerSheet(
                 item {
                     Spacer(modifier = Modifier.height(12.dp))
                     SwatchRow(
-                        label = "Background",
+                        label = "Màu nền",
                         swatches = appBackgroundSwatches,
                         selected = customBackground,
                         onPick = onBackgroundPicked
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     TextSwatchRow(
-                        label = "Text",
+                        label = "Màu chữ",
                         swatches = appTextSwatches,
                         selected = customText,
                         onPick = onTextPicked
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     SwatchRow(
-                        label = "Accent",
+                        label = "Màu nhấn",
                         swatches = customSeedSwatches,
                         selected = customAccent,
                         onPick = onAccentPicked
@@ -1749,7 +1746,7 @@ private fun AccentPickerSheet(
         ) {
             item {
                 Text(
-                    text = "Accent Color",
+                    text = "Màu nhấn",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
@@ -1800,7 +1797,7 @@ private fun AccentPickerSheet(
             if (currentScheme == ColorScheme.CUSTOM) {
                 item {
                     SwatchRow(
-                        label = "Custom color",
+                        label = "Màu tùy chỉnh",
                         swatches = customSeedSwatches,
                         selected = customSeed,
                         onPick = onSeedPicked
@@ -1831,12 +1828,12 @@ private fun FontPickerSheet(
         ) {
             item {
                 Text(
-                    text = "App Font",
+                    text = "Phông chữ ứng dụng",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
                 Text(
-                    text = "Applies across the whole app. The reader keeps its own font setting.",
+                    text = "Áp dụng cho toàn ứng dụng. Trình đọc vẫn giữ cài đặt phông chữ riêng.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(bottom = 12.dp)
@@ -2088,7 +2085,7 @@ private fun AppFontRow(
                     else MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "The quick brown fox jumps over the lazy dog",
+                    text = "Một con cáo nâu nhanh nhẹn nhảy qua chú chó lười",
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = previewFamily,
                     color = MaterialTheme.colorScheme.outline,
@@ -2098,7 +2095,7 @@ private fun AppFontRow(
             if (isSelected) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Selected",
+                    contentDescription = "Đã chọn",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -2118,10 +2115,10 @@ private fun LoadingDialog() {
             CircularProgressIndicator(modifier = Modifier.size(48.dp))
         },
         title = {
-            Text("Please wait...")
+            Text("Vui lòng đợi...")
         },
         text = {
-            Text("This may take a moment for large libraries.")
+            Text("Quá trình này có thể mất một lúc với thư viện lớn.")
         }
     )
 }
@@ -2172,7 +2169,7 @@ private fun ErrorDialog(
                 modifier = Modifier.size(48.dp)
             )
         },
-        title = { Text("Error") },
+        title = { Text("Lỗi") },
         text = { Text(message) }
     )
 }
@@ -2189,12 +2186,12 @@ private fun RestoreConfirmDialog(
         onDismissRequest = onCancel,
         confirmButton = {
             Button(onClick = { onConfirm(includeDownloads) }) {
-                Text("Restore")
+                Text("Khôi phục")
             }
         },
         dismissButton = {
             TextButton(onClick = onCancel) {
-                Text("Cancel")
+                Text("Hủy")
             }
         },
         icon = {
@@ -2205,10 +2202,10 @@ private fun RestoreConfirmDialog(
                 modifier = Modifier.size(48.dp)
             )
         },
-        title = { Text("Restore Backup?") },
+        title = { Text("Khôi phục bản sao lưu?") },
         text = {
             Column {
-                Text("This will restore from the backup file.")
+                Text("Thao tác này sẽ khôi phục từ tệp sao lưu.")
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -2218,20 +2215,20 @@ private fun RestoreConfirmDialog(
                     )
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        InfoRow("Novels", "${info.novelCount}")
-                        InfoRow("Chapters", "${info.chapterCount}")
-                        InfoRow("Downloaded", "${info.downloadedChapterCount}")
+                        InfoRow("Truyện", "${info.novelCount}")
+                        InfoRow("Chương", "${info.chapterCount}")
+                        InfoRow("Đã tải", "${info.downloadedChapterCount}")
                         if (info.bookmarkCount > 0) {
-                            InfoRow("Bookmarks", "${info.bookmarkCount}")
+                            InfoRow("Dấu trang", "${info.bookmarkCount}")
                         }
                         if (info.pronunciationCount > 0) {
-                            InfoRow("Pronunciations", "${info.pronunciationCount}")
+                            InfoRow("Từ phát âm", "${info.pronunciationCount}")
                         }
                         if (info.readingStatsCount > 0) {
-                            InfoRow("Reading Sessions", "${info.readingStatsCount}")
+                            InfoRow("Phiên đọc", "${info.readingStatsCount}")
                         }
-                        InfoRow("Created", info.createdAt)
-                        InfoRow("Size", info.sizeFormatted)
+                        InfoRow("Ngày tạo", info.createdAt)
+                        InfoRow("Dung lượng", info.sizeFormatted)
                     }
                 }
 
@@ -2246,7 +2243,7 @@ private fun RestoreConfirmDialog(
                             onCheckedChange = { includeDownloads = it }
                         )
                         Text(
-                            text = "Include downloaded chapters",
+                            text = "Bao gồm các chương đã tải",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -2265,7 +2262,7 @@ private fun RestoreConfirmDialog(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Existing data will be merged. Duplicates will be overwritten.",
+                        text = "Dữ liệu hiện có sẽ được gộp. Các mục trùng lặp sẽ bị ghi đè.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

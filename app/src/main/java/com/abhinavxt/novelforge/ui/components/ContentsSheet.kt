@@ -45,7 +45,7 @@ fun ContentsSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Text(
-            text = if (contents.fromBook) "Contents" else "Chapters",
+            text = if (contents.fromBook) "Mục lục" else "Danh sách chương",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
         )

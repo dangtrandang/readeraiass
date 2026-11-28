@@ -111,12 +111,12 @@ fun SearchScreen(
                 FilterChip(
                     selected = false,
                     onClick = onBrowseClick,
-                    label = { Text("Browse") }
+                    label = { Text("Khám phá") }
                 )
                 FilterChip(
                     selected = allSourcesMode,
                     onClick = { viewModel.selectAllSources() },
-                    label = { Text("All sources") }
+                    label = { Text("Tất cả nguồn") }
                 )
                 // Not a source like the others (whole EPUBs, not chapters), so
                 // it opens its own screen, carrying over whatever was typed.
@@ -128,7 +128,7 @@ fun SearchScreen(
                 FilterChip(
                     selected = false,
                     onClick = onCatalogsClick,
-                    label = { Text("Catalogs") }
+                    label = { Text("Danh mục") }
                 )
                 FilterChip(
                     selected = !allSourcesMode,
@@ -143,7 +143,7 @@ fun SearchScreen(
                     trailingIcon = {
                         Icon(
                             imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = "Choose source"
+                            contentDescription = "Chọn nguồn"
                         )
                     }
                 )
@@ -174,8 +174,8 @@ fun SearchScreen(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        if (allSourcesMode) "Search all sources..."
-                        else "Search on ${selectedSource.name}...",
+                        if (allSourcesMode) "Tìm trên tất cả nguồn..."
+                        else "Tìm trên ${selectedSource.name}...",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -183,7 +183,7 @@ fun SearchScreen(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Search,
-                        contentDescription = "Search"
+                        contentDescription = "Tìm kiếm"
                     )
                 },
                 trailingIcon = {
@@ -191,7 +191,7 @@ fun SearchScreen(
                         IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
                             Icon(
                                 imageVector = Icons.Default.Clear,
-                                contentDescription = "Clear"
+                                contentDescription = "Xóa"
                             )
                         }
                     }
@@ -218,12 +218,12 @@ fun SearchScreen(
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "Search across all ${viewModel.availableSources.size} sources",
+                                    text = "Tìm trên tất cả ${viewModel.availableSources.size} nguồn",
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Results are grouped by source",
+                                    text = "Kết quả được nhóm theo nguồn",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.outline
                                 )
@@ -231,7 +231,7 @@ fun SearchScreen(
                         }
                     } else if (popularNovels.isNotEmpty()) {
                         Text(
-                            text = "Popular on ${selectedSource.name}",
+                            text = "Phổ biến trên ${selectedSource.name}",
                             style = MaterialTheme.typography.titleMedium
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -256,12 +256,12 @@ fun SearchScreen(
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "No novels found",
+                                    text = "Không tìm thấy truyện",
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Try a different search term",
+                                    text = "Hãy thử từ khóa khác",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.outline
                                 )
@@ -269,7 +269,7 @@ fun SearchScreen(
                         }
                     } else {
                         Text(
-                            text = "${state.novels.size} results",
+                            text = "${state.novels.size} kết quả",
                             style = MaterialTheme.typography.titleMedium
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -288,12 +288,12 @@ fun SearchScreen(
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "No novels found",
+                                    text = "Không tìm thấy truyện",
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "No source had results for this search",
+                                    text = "Không nguồn nào có kết quả cho tìm kiếm này",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.outline
                                 )
@@ -314,7 +314,7 @@ fun SearchScreen(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "Error",
+                                text = "Lỗi",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -372,7 +372,7 @@ private fun NovelListItem(
             if (novel.coverUrl != null) {
                 AsyncImage(
                     model = novel.coverUrl,
-                    contentDescription = "Cover of ${novel.title}",
+                    contentDescription = "Ảnh bìa của ${novel.title}",
                     modifier = Modifier.size(60.dp, 80.dp)
                 )
             } else {

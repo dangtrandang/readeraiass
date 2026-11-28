@@ -95,11 +95,11 @@ data class NovelEntity(
 
 /** Where a book sits on the reader's own shelf. Separate from the source's Ongoing/Completed. */
 enum class ReadingStatus(val displayName: String) {
-    READING("Reading"),
-    PLAN_TO_READ("Plan to read"),
-    ON_HOLD("On hold"),
-    COMPLETED("Completed"),
-    DROPPED("Dropped")
+    READING("Đang đọc"),
+    PLAN_TO_READ("Dự định đọc"),
+    ON_HOLD("Tạm ngưng"),
+    COMPLETED("Hoàn thành"),
+    DROPPED("Bỏ dở")
 }
 
 @Entity(

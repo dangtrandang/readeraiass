@@ -72,7 +72,7 @@ fun AudioPlayerScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = novel?.displayName ?: "Audio Player",
+                        text = novel?.displayName ?: "Trình phát sách nói",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -81,7 +81,7 @@ fun AudioPlayerScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Quay lại"
                         )
                     }
                 }
@@ -118,7 +118,7 @@ fun AudioPlayerScreen(
 
             // ── Chapter title ──
             Text(
-                text = playbackState.currentChapter?.displayName ?: "Select a chapter",
+                text = playbackState.currentChapter?.displayName ?: "Chọn chương",
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -255,7 +255,7 @@ private fun PlaybackControls(
         ) {
             Icon(
                 imageVector = Icons.Default.SkipPrevious,
-                contentDescription = "Previous chapter",
+                contentDescription = "Chương trước",
                 modifier = Modifier.size(28.dp)
             )
         }
@@ -266,7 +266,7 @@ private fun PlaybackControls(
         IconButton(onClick = onSkipBackward) {
             Icon(
                 imageVector = Icons.Default.Replay10,
-                contentDescription = "Back 10s",
+                contentDescription = "Tua lùi 10 giây",
                 modifier = Modifier.size(32.dp)
             )
         }
@@ -289,7 +289,7 @@ private fun PlaybackControls(
                 Icon(
                     imageVector = if (isPlaying) Icons.Default.Pause
                     else Icons.Default.PlayArrow,
-                    contentDescription = if (isPlaying) "Pause" else "Play",
+                    contentDescription = if (isPlaying) "Tạm dừng" else "Phát",
                     modifier = Modifier.size(32.dp)
                 )
             }
@@ -301,7 +301,7 @@ private fun PlaybackControls(
         IconButton(onClick = onSkipForward) {
             Icon(
                 imageVector = Icons.Default.Forward10,
-                contentDescription = "Forward 10s",
+                contentDescription = "Tua tới 10 giây",
                 modifier = Modifier.size(32.dp)
             )
         }
@@ -315,7 +315,7 @@ private fun PlaybackControls(
         ) {
             Icon(
                 imageVector = Icons.Default.SkipNext,
-                contentDescription = "Next chapter",
+                contentDescription = "Chương tiếp",
                 modifier = Modifier.size(28.dp)
             )
         }
@@ -336,7 +336,7 @@ private fun SpeedControl(
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
-            text = "Playback Speed",
+            text = "Tốc độ phát",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.outline
         )

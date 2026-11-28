@@ -85,7 +85,7 @@ fun SourcePickerSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
-                placeholder = { Text("Filter sources...") },
+                placeholder = { Text("Lọc nguồn...") },
                 leadingIcon = {
                     Icon(Icons.Default.Search, contentDescription = null)
                 },
@@ -127,7 +127,7 @@ fun SourcePickerSheet(
                 if (sections.all { it.second.isEmpty() }) {
                     item(key = "empty") {
                         Text(
-                            text = "No sources match \"$filter\"",
+                            text = "Không có nguồn nào khớp \"$filter\"",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.padding(16.dp)
@@ -168,9 +168,9 @@ private fun buildSections(
     )
 
     return listOf(
-        "Pinned" to pinned,
-        "Recent" to recent,
-        "All sources" to all,
+        "Đã ghim" to pinned,
+        "Gần đây" to recent,
+        "Tất cả nguồn" to all,
     )
 }
 
@@ -219,7 +219,7 @@ private fun SourceRow(
         IconButton(onClick = onTogglePin) {
             Icon(
                 imageVector = if (pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                contentDescription = if (pinned) "Unpin" else "Pin",
+                contentDescription = if (pinned) "Bỏ ghim" else "Ghim",
                 tint = if (pinned) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.outline,
             )
@@ -250,12 +250,12 @@ private fun subtitleFor(source: Source, health: SourceHealth?): String {
         .removePrefix("http://")
         .trimEnd('/')
     val checked = health?.takeIf { it.checkedAt > 0 }?.let {
-        " · checked ${agoText(it.checkedAt)}"
+        " · kiểm tra ${agoText(it.checkedAt)}"
     } ?: ""
     val state = when {
         health == null || health.status == HealthStatus.UNKNOWN -> ""
-        health.isEffectivelyDown -> " · down"
-        health.status == HealthStatus.DOWN -> " · unstable"
+        health.isEffectivelyDown -> " · lỗi kết nối"
+        health.status == HealthStatus.DOWN -> " · không ổn định"
         health.status == HealthStatus.CLOUDFLARE -> " · cloudflare"
         else -> ""
     }
@@ -265,9 +265,9 @@ private fun subtitleFor(source: Source, health: SourceHealth?): String {
 private fun agoText(timestamp: Long): String {
     val mins = ((System.currentTimeMillis() - timestamp) / 60_000L).coerceAtLeast(0)
     return when {
-        mins < 1 -> "just now"
-        mins < 60 -> "${mins}m ago"
-        mins < 60 * 24 -> "${mins / 60}h ago"
-        else -> "${mins / (60 * 24)}d ago"
+        mins < 1 -> "vừa xong"
+        mins < 60 -> "${mins} phút trước"
+        mins < 60 * 24 -> "${mins / 60} giờ trước"
+        else -> "${mins / (60 * 24)} ngày trước"
     }
 }

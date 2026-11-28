@@ -72,22 +72,22 @@ fun WelcomeScreen(onFinish: (Onboarding.Action?) -> Unit) {
             Modifier.safeDrawingPadding().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Welcome to NovelForge", style = MaterialTheme.typography.headlineMedium)
+            Text("Chào mừng đến với NovelForge", style = MaterialTheme.typography.headlineMedium)
             Text(
-                "Read web novels and your own books, offline and aloud.",
+                "Đọc tiểu thuyết web và sách cá nhân, ngoại tuyến hoặc nghe giọng đọc.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             if (offerSources) {
-                Text("Add sources", style = MaterialTheme.typography.titleMedium)
+                Text("Thêm nguồn truyện", style = MaterialTheme.typography.titleMedium)
                 LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                     if (official.isEmpty()) item {
                         if (PluginsViewModel.REFRESHING in busy) {
                             CircularProgressIndicator(Modifier.padding(16.dp))
                         } else {
                             Text(
-                                "Couldn't reach the plugin repository. You can add sources later in Settings > Source plugins.",
+                                "Không thể kết nối kho plugin. Bạn có thể thêm nguồn sau tại Cài đặt > Plugin nguồn.",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
@@ -125,7 +125,7 @@ fun WelcomeScreen(onFinish: (Onboarding.Action?) -> Unit) {
                     enabled = toInstall.isNotEmpty() && installing.isEmpty(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(if (installing.isEmpty()) "Install ${toInstall.size} and start" else "Installing…")
+                    Text(if (installing.isEmpty()) "Cài ${toInstall.size} nguồn & bắt đầu" else "Đang cài đặt…")
                 }
             } else {
                 Column(Modifier.weight(1f)) {}
@@ -136,16 +136,16 @@ fun WelcomeScreen(onFinish: (Onboarding.Action?) -> Unit) {
                     onClick = { onFinish(Onboarding.Action.IMPORT_EPUB) },
                     enabled = installing.isEmpty(),
                     modifier = Modifier.weight(1f),
-                ) { Text("Import a book") }
+                ) { Text("Nhập sách") }
                 OutlinedButton(
                     onClick = { onFinish(Onboarding.Action.RESTORE_BACKUP) },
                     enabled = installing.isEmpty(),
                     modifier = Modifier.weight(1f),
-                ) { Text("Restore backup") }
+                ) { Text("Khôi phục sao lưu") }
             }
             Row(Modifier.align(Alignment.CenterHorizontally)) {
-                TextButton(onClick = { showGuide = true }, enabled = installing.isEmpty()) { Text("How it works") }
-                TextButton(onClick = { onFinish(null) }, enabled = installing.isEmpty()) { Text("Skip") }
+                TextButton(onClick = { showGuide = true }, enabled = installing.isEmpty()) { Text("Hướng dẫn") }
+                TextButton(onClick = { onFinish(null) }, enabled = installing.isEmpty()) { Text("Bỏ qua") }
             }
         }
     }

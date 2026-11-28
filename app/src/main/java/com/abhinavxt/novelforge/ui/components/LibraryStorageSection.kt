@@ -43,15 +43,15 @@ fun LibraryStorageSection(storage: LibraryStorage) {
     LaunchedEffect(Unit) { storage.refreshUsage() }
 
     Text(
-        text = "Storage",
+        text = "Bộ nhớ",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold
     )
     Spacer(modifier = Modifier.height(8.dp))
     Text(
-        text = "Imported books keep a copy of their text in the app. Archiving " +
-                "drops that copy and reads the text from the book's file again " +
-                "when you open it. Progress, bookmarks and highlights stay.",
+        text = "Sách đã nhập sẽ lưu một bản sao văn bản trong ứng dụng. Lưu trữ (Archive) " +
+                "sẽ bỏ bản sao đó và đọc lại từ tệp gốc khi bạn mở sách. " +
+                "Tiến độ đọc, dấu trang và đánh dấu vẫn được giữ nguyên.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -65,15 +65,15 @@ fun LibraryStorageSection(storage: LibraryStorage) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = usage?.let { "Library database: ${formatSize(it.fileBytes)}" }
-                    ?: "Library database",
+                text = usage?.let { "Cơ sở dữ liệu thư viện: ${formatSize(it.fileBytes)}" }
+                    ?: "Cơ sở dữ liệu thư viện",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Medium
             )
             usage?.takeIf { it.reclaimableBytes >= MIN_WORTH_MENTIONING }?.let {
                 Text(
-                    text = "At least ${formatSize(it.reclaimableBytes)} can be " +
-                            "reclaimed by compacting",
+                    text = "Có thể giải phóng ít nhất ${formatSize(it.reclaimableBytes)} " +
+                            "bằng cách nén dữ liệu",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -84,17 +84,17 @@ fun LibraryStorageSection(storage: LibraryStorage) {
             when (val s = state) {
                 State.Idle -> Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { confirmArchiveAll = true }) {
-                        Text("Archive all imported books")
+                        Text("Lưu trữ toàn bộ sách đã nhập")
                     }
                     TextButton(onClick = { storage.compact() }) {
-                        Text("Compact")
+                        Text("Nén")
                     }
                 }
 
                 is State.Archiving -> {
                     Text(
-                        text = if (s.total == 0) "Finding imported books…"
-                        else "Archiving ${s.done + 1} of ${s.total}…",
+                        text = if (s.total == 0) "Đang tìm sách đã nhập…"
+                        else "Đang lưu trữ ${s.done + 1} / ${s.total}…",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -107,18 +107,18 @@ fun LibraryStorageSection(storage: LibraryStorage) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                     Text(
-                        text = "You can leave this screen; it keeps going.",
+                        text = "Bạn có thể rời khỏi màn hình này; quá trình vẫn tiếp tục.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp)
                     )
-                    TextButton(onClick = { storage.stop() }) { Text("Stop") }
+                    TextButton(onClick = { storage.stop() }) { Text("Dừng") }
                 }
 
                 State.Compacting -> {
                     Text(
-                        text = "Compacting the database… On a large library " +
-                                "this can take a minute or two.",
+                        text = "Đang nén cơ sở dữ liệu… Với thư viện lớn " +
+                                "quá trình này có thể mất một hoặc hai phút.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -139,24 +139,24 @@ fun LibraryStorageSection(storage: LibraryStorage) {
     if (confirmArchiveAll) {
         AlertDialog(
             onDismissRequest = { confirmArchiveAll = false },
-            title = { Text("Archive all imported books?") },
+            title = { Text("Lưu trữ toàn bộ sách đã nhập?") },
             text = {
                 Text(
-                    "Each book is checked against its file first. Books whose " +
-                            "file is missing or has changed are left as they are.\n\n" +
-                            "Archived books open a little slower the first time, " +
-                            "and search won't find their text until they've been " +
-                            "opened again. Books from online sources aren't affected."
+                    "Mỗi cuốn sách sẽ được kiểm tra tệp gốc trước. Sách bị thiếu tệp " +
+                            "hoặc tệp đã thay đổi sẽ được giữ nguyên.\n\n" +
+                            "Sách đã lưu trữ sẽ mở chậm hơn một chút ở lần đầu, " +
+                            "và tìm kiếm sẽ không thấy nội dung cho đến khi mở lại. " +
+                            "Sách từ nguồn trực tuyến không bị ảnh hưởng."
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmArchiveAll = false
                     storage.archiveAllAndCompact()
-                }) { Text("Archive all") }
+                }) { Text("Lưu trữ tất cả") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmArchiveAll = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmArchiveAll = false }) { Text("Hủy") }
             }
         )
     }
@@ -172,38 +172,38 @@ internal fun describeStorageRun(
     archive?.let { a ->
         add(
             when (a.archived) {
-                0 -> "No books needed archiving."
-                else -> "Archived ${books(a.archived)}."
+                0 -> "Không có sách nào cần lưu trữ."
+                else -> "Đã lưu trữ ${books(a.archived)}."
             }
         )
         if (a.skipped > 0) {
             val reasons = buildList {
-                if (a.unavailable > 0) add("${a.unavailable} with a missing or unreadable file")
-                if (a.changed > 0) add("${a.changed} whose file changed since import")
-                if (a.noFile > 0) add("${a.noFile} with no file on record")
+                if (a.unavailable > 0) add("${a.unavailable} bị thiếu hoặc không đọc được tệp")
+                if (a.changed > 0) add("${a.changed} có tệp đã thay đổi sau khi nhập")
+                if (a.noFile > 0) add("${a.noFile} chưa ghi nhận tệp gốc")
             }
-            add("Left ${books(a.skipped)} as they were: ${reasons.joinToString(", ")}.")
+            add("Giữ nguyên ${books(a.skipped)}: ${reasons.joinToString(", ")}.")
             if (a.noFile > 0) {
-                add("Importing a book's file again links it, so it can be archived.")
+                add("Nhập lại tệp sách để liên kết và có thể lưu trữ.")
             }
         }
-        if (a.stopped) add("Stopped early. Run it again to carry on where it left off.")
+        if (a.stopped) add("Đã dừng sớm. Chạy lại để tiếp tục từ chỗ dừng.")
     }
     when (compaction) {
         is DatabaseCompactor.Result.Compacted -> {
             add(
                 if (compaction.freedBytes >= MIN_WORTH_MENTIONING) {
-                    "The database is ${formatSize(compaction.freedBytes)} smaller, " +
-                            "now ${formatSize(compaction.afterBytes)}."
+                    "Cơ sở dữ liệu giảm được ${formatSize(compaction.freedBytes)}, " +
+                            "còn ${formatSize(compaction.afterBytes)}."
                 } else {
-                    "The database was already compact (${formatSize(compaction.afterBytes)})."
+                    "Cơ sở dữ liệu đã gọn sẵn (${formatSize(compaction.afterBytes)})."
                 }
             )
-            compaction.vacuumSkipped?.let { add("Only partly compacted: $it.") }
+            compaction.vacuumSkipped?.let { add("Chỉ nén được một phần: $it.") }
         }
         is DatabaseCompactor.Result.Failed ->
-            add("Couldn't compact the database (${compaction.message}). Nothing was lost.")
+            add("Không thể nén cơ sở dữ liệu (${compaction.message}). Không có dữ liệu nào bị mất.")
     }
 }.joinToString(" ")
 
-private fun books(n: Int) = if (n == 1) "1 book" else "$n books"
+private fun books(n: Int) = "$n sách"

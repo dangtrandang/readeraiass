@@ -82,12 +82,12 @@ fun TextSearchScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Search in books") },
+                title = { Text("Tìm trong sách") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Quay lại"
                         )
                     }
                 }
@@ -106,13 +106,13 @@ fun TextSearchScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .focusRequester(focusRequester),
-                placeholder = { Text("Search downloaded chapters…") },
+                placeholder = { Text("Tìm trong các chương đã tải…") },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { viewModel.onQueryChange("") }) {
                             Icon(
                                 imageVector = Icons.Default.Clear,
-                                contentDescription = "Clear search"
+                                contentDescription = "Xóa tìm kiếm"
                             )
                         }
                     }
@@ -124,8 +124,8 @@ fun TextSearchScreen(
 
             when (val state = uiState) {
                 is TextSearchUiState.Idle -> CenteredHint(
-                    title = "Search inside your downloads",
-                    subtitle = "Find a name, a scene, a line — across every downloaded chapter in your library."
+                    title = "Tìm trong nội dung đã tải",
+                    subtitle = "Tìm tên nhân vật, cảnh truyện hoặc câu thoại trên mọi chương đã tải trong thư viện."
                 )
 
                 is TextSearchUiState.Searching -> Box(
@@ -134,8 +134,8 @@ fun TextSearchScreen(
                 ) { CircularProgressIndicator() }
 
                 is TextSearchUiState.Empty -> CenteredHint(
-                    title = "No matches for \"${state.query}\"",
-                    subtitle = "Only downloaded chapters are searchable. Download more chapters to widen the net."
+                    title = "Không có kết quả cho \"${state.query}\"",
+                    subtitle = "Chỉ tìm kiếm được trong các chương đã tải. Hãy tải thêm chương để mở rộng phạm vi tìm."
                 )
 
                 is TextSearchUiState.Success -> ResultList(
@@ -194,8 +194,8 @@ private fun ResultList(
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item(key = "summary") {
             Text(
-                text = "$totalHits match${if (totalHits == 1) "" else "es"} in ${groups.size} book${if (groups.size == 1) "" else "s"}" +
-                        if (totalHits >= 200) " (showing first 200)" else "",
+                text = "$totalHits kết quả trong ${groups.size} sách" +
+                        if (totalHits >= 200) " (hiển thị 200 đầu tiên)" else "",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -238,7 +238,7 @@ private fun NovelGroupHeader(group: NovelSearchGroup) {
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${group.hits.size} match${if (group.hits.size == 1) "" else "es"}",
+                text = "${group.hits.size} kết quả",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

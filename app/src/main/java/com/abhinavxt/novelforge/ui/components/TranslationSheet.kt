@@ -106,23 +106,23 @@ fun TranslationSheet(
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Translation", style = MaterialTheme.typography.titleLarge)
+            Text("Dịch truyện", style = MaterialTheme.typography.titleLarge)
             val engine = when (config.engine) {
-                TranslationEngine.AI -> "${config.provider.label} · ${config.model.ifBlank { "no model set" }}"
-                TranslationEngine.ON_DEVICE -> "On-device"
+                TranslationEngine.AI -> "${config.provider.label} · ${config.model.ifBlank { "chưa chọn model" }}"
+                TranslationEngine.ON_DEVICE -> "Trên thiết bị"
             }
             Text(
-                "Into ${config.targetLanguageName} with $engine. Change it in Settings → Translation.",
+                "Dịch sang ${config.targetLanguageName} bằng $engine. Đổi trong Cài đặt → Dịch truyện.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Translate this book", style = MaterialTheme.typography.bodyLarge)
+                    Text("Dịch truyện này", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Each chapter is translated when you open it, then kept, so it's only paid for once. " +
-                            "Works for raw chapters and for machine-translated English.",
+                        "Mỗi chương sẽ được dịch khi bạn mở và lưu lại để không tốn phí dịch lại. " +
+                            "Hoạt động với cả chương gốc và bản dịch máy tiếng Anh.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -136,19 +136,19 @@ fun TranslationSheet(
             }
 
             if (progress?.running == true) {
-                Text("Translating ${progress.done} of ${progress.total} chapters…", style = MaterialTheme.typography.bodyMedium)
+                Text("Đang dịch ${progress.done} / ${progress.total} chương…", style = MaterialTheme.typography.bodyMedium)
                 LinearProgressIndicator(
                     progress = { if (progress.total == 0) 0f else progress.done.toFloat() / progress.total },
                     modifier = Modifier.fillMaxWidth()
                 )
-                TextButton(onClick = manager::stopBulk) { Text("Stop") }
+                TextButton(onClick = manager::stopBulk) { Text("Dừng") }
             } else {
                 OutlinedButton(
                     onClick = { manager.translateStoredChapters(novelId) },
                     enabled = untranslated > 0,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (untranslated > 0) "Translate $untranslated downloaded chapters" else "Downloaded chapters are translated")
+                    Text(if (untranslated > 0) "Dịch $untranslated chương đã tải" else "Các chương đã tải đều đã được dịch")
                 }
                 progress?.error?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -163,16 +163,16 @@ fun TranslationSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Novel Memory & Custom Prompt", style = MaterialTheme.typography.bodyLarge)
+                    Text("Trí nhớ truyện & Prompt", style = MaterialTheme.typography.bodyLarge)
                     Text(
                         if (memory == null || memory!!.isEmpty())
-                            "Genre, style, story summary & book-specific prompt (tap to edit or AI-generate)"
+                            "Thể loại, văn phong, tóm tắt cốt truyện & prompt riêng (nhấn để sửa hoặc tạo bằng AI)"
                         else
                             listOfNotNull(
                                 memory?.genre?.takeIf { it.isNotBlank() },
-                                if (!memory?.storySummary.isNullOrBlank()) "Summary set" else null,
-                                if (!memory?.customSystemPrompt.isNullOrBlank()) "Custom prompt" else null
-                            ).joinToString(" · ").ifBlank { "Configured" },
+                                if (!memory?.storySummary.isNullOrBlank()) "Đã có tóm tắt" else null,
+                                if (!memory?.customSystemPrompt.isNullOrBlank()) "Có prompt riêng" else null
+                            ).joinToString(" · ").ifBlank { "Đã cấu hình" },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -189,10 +189,10 @@ fun TranslationSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Glossary", style = MaterialTheme.typography.bodyLarge)
+                    Text("Thuật ngữ", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        if (glossary.isEmpty()) "Names and terms fill in as chapters are translated"
-                        else "${glossary.size} names and terms, always translated the same way",
+                        if (glossary.isEmpty()) "Tên riêng và thuật ngữ sẽ tự cập nhật khi dịch chương"
+                        else "${glossary.size} tên riêng và thuật ngữ, luôn được dịch nhất quán",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -200,7 +200,7 @@ fun TranslationSheet(
             }
 
             TextButton(onClick = { confirmRestore = true }) {
-                Text("Restore original text", color = MaterialTheme.colorScheme.error)
+                Text("Khôi phục văn bản gốc", color = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -233,8 +233,8 @@ fun TranslationSheet(
     if (confirmRestore) {
         AlertDialog(
             onDismissRequest = { confirmRestore = false },
-            title = { Text("Restore original text?") },
-            text = { Text("Translated chapters go back to their original text and the book stops translating. The glossary is kept. Translating again will be paid for again.") },
+            title = { Text("Khôi phục văn bản gốc?") },
+            text = { Text("Các chương đã dịch sẽ trở về văn bản gốc và tắt dịch cho truyện này. Thuật ngữ vẫn được giữ lại. Dịch lại sẽ tốn phí lại.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRestore = false
@@ -245,9 +245,9 @@ fun TranslationSheet(
                         untranslated = manager.untranslatedChapters(novelId).size
                         onChanged()
                     }
-                }) { Text("Restore") }
+                }) { Text("Khôi phục") }
             },
-            dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("Hủy") } }
         )
     }
 }
@@ -270,13 +270,13 @@ private fun GlossarySheet(
                 .padding(start = 24.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Glossary", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            Text("Thuật ngữ", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             IconButton(onClick = { editing = GlossaryTermEntity(novelId = "", source = "", target = "") }) {
-                Icon(Icons.Default.Add, contentDescription = "Add term")
+                Icon(Icons.Default.Add, contentDescription = "Thêm thuật ngữ")
             }
         }
         Text(
-            "Used for chapters translated from now on. Fix a name here, then restore and translate again to fix chapters already done.",
+            "Áp dụng cho các chương dịch từ giờ trở đi. Sửa tên ở đây, rồi khôi phục và dịch lại để cập nhật các chương đã dịch.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 24.dp)
@@ -284,7 +284,7 @@ private fun GlossarySheet(
         Spacer(Modifier.height(8.dp))
         if (terms.isEmpty()) {
             Text(
-                "None yet.",
+                "Chưa có thuật ngữ nào.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp)
@@ -307,7 +307,7 @@ private fun GlossarySheet(
                                 }
                             }
                             IconButton(onClick = { onDelete(term.id) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                Icon(Icons.Default.Delete, contentDescription = "Xóa", tint = MaterialTheme.colorScheme.error)
                             }
                         }
                         HorizontalDivider(Modifier.padding(horizontal = 24.dp))
@@ -323,12 +323,12 @@ private fun GlossarySheet(
         var note by remember(term) { mutableStateOf(term.note) }
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text(if (term.id == 0L) "Add term" else "Edit term") },
+            title = { Text(if (term.id == 0L) "Thêm thuật ngữ" else "Sửa thuật ngữ") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(source, { source = it }, label = { Text("In the original") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(target, { target = it }, label = { Text("Translate as") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(note, { note = it }, label = { Text("Note, e.g. female, she/her") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(source, { source = it }, label = { Text("Từ gốc") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(target, { target = it }, label = { Text("Dịch thành") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(note, { note = it }, label = { Text("Ghi chú, VD: nữ, cô ấy") }, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
@@ -338,9 +338,9 @@ private fun GlossarySheet(
                         editing = null
                     },
                     enabled = source.isNotBlank() && target.isNotBlank()
-                ) { Text("Save") }
+                ) { Text("Lưu") }
             },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("Hủy") } }
         )
     }
 }
@@ -366,7 +366,7 @@ private fun NovelMemoryEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Novel Memory & Prompt") },
+        title = { Text("Trí nhớ truyện & Prompt") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -384,13 +384,13 @@ private fun NovelMemoryEditorDialog(
                                         styleGuide = res.memory.styleGuide
                                         storySummary = res.memory.storySummary
                                         characterNotes = res.memory.characterNotes
-                                        statusMsg = "Updated from downloaded chapters."
+                                        statusMsg = "Đã cập nhật từ các chương đã tải."
                                     }
                                     is NovelMemoryUpdater.UpdateResult.NotConfigured -> {
-                                        statusMsg = "Configure an AI API key in Settings → Translation first."
+                                        statusMsg = "Vui lòng cấu hình API key AI trong Cài đặt → Dịch truyện trước."
                                     }
                                     is NovelMemoryUpdater.UpdateResult.Failed -> {
-                                        statusMsg = "Failed: ${res.message}"
+                                        statusMsg = "Thất bại: ${res.message}"
                                     }
                                 }
                                 generating = false
@@ -405,7 +405,7 @@ private fun NovelMemoryEditorDialog(
                             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                         }
                         Spacer(Modifier.width(6.dp))
-                        Text(if (generating) "Analyzing chapters…" else "AI Auto-Generate Memory")
+                        Text(if (generating) "Đang phân tích chương…" else "AI tự tạo Trí nhớ truyện")
                     }
                     statusMsg?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
@@ -415,7 +415,7 @@ private fun NovelMemoryEditorDialog(
                 OutlinedTextField(
                     value = genre,
                     onValueChange = { genre = it },
-                    label = { Text("Genre") },
+                    label = { Text("Thể loại") },
                     placeholder = { Text("Mạt thế, Trọng sinh, Tiên hiệp…") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -423,7 +423,7 @@ private fun NovelMemoryEditorDialog(
                 OutlinedTextField(
                     value = styleGuide,
                     onValueChange = { styleGuide = it },
-                    label = { Text("Style & Pronouns") },
+                    label = { Text("Văn phong & Xưng hô") },
                     placeholder = { Text("Văn phong, xưng hô (ta/ngươi, cô/hắn)…") },
                     minLines = 2,
                     maxLines = 4,
@@ -432,7 +432,7 @@ private fun NovelMemoryEditorDialog(
                 OutlinedTextField(
                     value = storySummary,
                     onValueChange = { storySummary = it },
-                    label = { Text("Story Memory (Summary)") },
+                    label = { Text("Trí nhớ cốt truyện (Tóm tắt)") },
                     minLines = 2,
                     maxLines = 5,
                     modifier = Modifier.fillMaxWidth()
@@ -440,7 +440,7 @@ private fun NovelMemoryEditorDialog(
                 OutlinedTextField(
                     value = characterNotes,
                     onValueChange = { characterNotes = it },
-                    label = { Text("Characters & Relationships") },
+                    label = { Text("Nhân vật & Quan hệ") },
                     minLines = 2,
                     maxLines = 5,
                     modifier = Modifier.fillMaxWidth()
@@ -448,8 +448,8 @@ private fun NovelMemoryEditorDialog(
                 OutlinedTextField(
                     value = customPrompt,
                     onValueChange = { customPrompt = it },
-                    label = { Text("Book-Specific System Prompt") },
-                    placeholder = { Text("Extra rules applied only to this novel…") },
+                    label = { Text("System Prompt riêng cho truyện") },
+                    placeholder = { Text("Quy tắc bổ sung chỉ áp dụng cho truyện này…") },
                     minLines = 2,
                     maxLines = 5,
                     modifier = Modifier.fillMaxWidth()
@@ -472,11 +472,11 @@ private fun NovelMemoryEditorDialog(
                 },
                 enabled = !generating
             ) {
-                Text("Save")
+                Text("Lưu")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Hủy") }
         }
     )
 }

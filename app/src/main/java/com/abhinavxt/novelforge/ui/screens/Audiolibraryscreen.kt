@@ -73,12 +73,12 @@ fun AudioLibraryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Audio Library") },
+                title = { Text("Thư viện sách nói") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Quay lại"
                         )
                     }
                 }
@@ -101,13 +101,13 @@ fun AudioLibraryScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "No audio files yet",
+                        text = "Chưa có tệp sách nói nào",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Export chapters as audio from the novel detail screen",
+                        text = "Xuất chương thành sách nói từ màn hình chi tiết truyện",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -188,13 +188,13 @@ private fun AudioNovelCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${novel.chapters.size} chapter${if (novel.chapters.size != 1) "s" else ""}",
+                    text = "${novel.chapters.size} chương",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
                 if (isCurrentlyPlaying && playbackState.currentChapter != null) {
                     Text(
-                        text = "Playing: ${playbackState.currentChapter.displayName}",
+                        text = "Đang phát: ${playbackState.currentChapter.displayName}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
@@ -210,7 +210,7 @@ private fun AudioNovelCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,
-                    contentDescription = "Delete novel audio",
+                    contentDescription = "Xóa sách nói của truyện",
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(20.dp)
                 )
@@ -218,7 +218,7 @@ private fun AudioNovelCard(
 
             Icon(
                 imageVector = Icons.Default.ChevronRight,
-                contentDescription = "Open",
+                contentDescription = "Mở",
                 tint = MaterialTheme.colorScheme.outline
             )
         }
@@ -227,21 +227,21 @@ private fun AudioNovelCard(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Audio") },
+            title = { Text("Xóa sách nói") },
             text = {
-                Text("Delete all ${novel.chapters.size} audio file${if (novel.chapters.size != 1) "s" else ""} for \"${novel.displayName}\"? This cannot be undone.")
+                Text("Xóa toàn bộ ${novel.chapters.size} tệp sách nói của \"${novel.displayName}\"? Thao tác này không thể hoàn tác.")
             },
             confirmButton = {
                 Button(onClick = {
                     onDelete()
                     showDeleteConfirm = false
                 }) {
-                    Text("Delete")
+                    Text("Xóa")
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text("Hủy")
                 }
             }
         )
@@ -275,7 +275,7 @@ fun AudioChapterListScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = novel?.displayName ?: "Audio Chapters",
+                        text = novel?.displayName ?: "Chương sách nói",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -284,7 +284,7 @@ fun AudioChapterListScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Quay lại"
                         )
                     }
                 }
@@ -299,7 +299,7 @@ fun AudioChapterListScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No audio chapters found",
+                    text = "Không tìm thấy chương sách nói nào",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -326,7 +326,7 @@ fun AudioChapterListScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Merge as Audiobook (${novel.chapters.size} chapters)")
+                            Text("Gộp thành sách nói (${novel.chapters.size} chương)")
                         }
                     }
                 }
@@ -358,10 +358,10 @@ fun AudioChapterListScreen(
             title = {
                 Text(
                     when (currentMergeState) {
-                        is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Idle -> "Merge as Audiobook"
-                        is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Merging -> "Merging…"
-                        is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Complete -> "Audiobook Created"
-                        is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Error -> "Merge Failed"
+                        is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Idle -> "Gộp thành sách nói"
+                        is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Merging -> "Đang gộp…"
+                        is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Complete -> "Đã tạo sách nói"
+                        is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Error -> "Gộp thất bại"
                     }
                 )
             },
@@ -369,10 +369,10 @@ fun AudioChapterListScreen(
                 Column {
                     when (currentMergeState) {
                         is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Idle -> {
-                            Text("Combine ${novel?.chapters?.size ?: 0} chapter files into a single audiobook WAV.")
+                            Text("Gộp ${novel?.chapters?.size ?: 0} tệp chương thành một tệp sách nói WAV duy nhất.")
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "Saved alongside the chapter files in Music/NovelForge/.",
+                                "Lưu cùng các tệp chương trong thư mục Music/NovelForge/.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -384,15 +384,15 @@ fun AudioChapterListScreen(
                                     strokeWidth = 2.dp
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
-                                Text("Chapter ${currentMergeState.currentChapter}/${currentMergeState.totalChapters}")
+                                Text("Chương ${currentMergeState.currentChapter}/${currentMergeState.totalChapters}")
                             }
                         }
                         is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Complete -> {
                             val mins = currentMergeState.totalDurationMs / 60_000
-                            Text("Audiobook saved successfully.")
+                            Text("Đã lưu sách nói thành công.")
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                "Duration: ${mins}min",
+                                "Thời lượng: ${mins} phút",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -410,21 +410,21 @@ fun AudioChapterListScreen(
                             scope.launch {
                                 audioMerger.mergeChapters(novelFolderName)
                             }
-                        }) { Text("Merge") }
+                        }) { Text("Gộp") }
                     }
                     is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Complete,
                     is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Error -> {
                         Button(onClick = {
                             showMergeDialog = false
                             audioMerger.reset()
-                        }) { Text("Done") }
+                        }) { Text("Xong") }
                     }
                     else -> {}
                 }
             },
             dismissButton = {
                 if (currentMergeState is com.abhinavxt.novelforge.data.tts.AudioMerger.MergeState.Idle) {
-                    OutlinedButton(onClick = { showMergeDialog = false }) { Text("Cancel") }
+                    OutlinedButton(onClick = { showMergeDialog = false }) { Text("Hủy") }
                 }
             }
         )
@@ -489,7 +489,7 @@ private fun AudioChapterItem(
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = "Xóa",
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(18.dp)
                 )
@@ -499,7 +499,7 @@ private fun AudioChapterItem(
             IconButton(onClick = onPlayClick) {
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
-                    contentDescription = "Play",
+                    contentDescription = "Phát",
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -509,19 +509,19 @@ private fun AudioChapterItem(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Audio") },
-            text = { Text("Delete \"${chapter.displayName}\"?") },
+            title = { Text("Xóa sách nói") },
+            text = { Text("Xóa \"${chapter.displayName}\"?") },
             confirmButton = {
                 Button(onClick = {
                     onDelete()
                     showDeleteConfirm = false
                 }) {
-                    Text("Delete")
+                    Text("Xóa")
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text("Hủy")
                 }
             }
         )

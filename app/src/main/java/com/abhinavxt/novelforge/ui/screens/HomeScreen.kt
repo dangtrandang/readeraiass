@@ -104,9 +104,9 @@ fun HomeScreen(
 
         // ── Greeting header ─────────────────────────────────────
         val greeting = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-            in 0..11 -> "Good morning"
-            in 12..16 -> "Good afternoon"
-            else -> "Good evening"
+            in 0..11 -> "Chào buổi sáng"
+            in 12..16 -> "Chào buổi chiều"
+            else -> "Chào buổi tối"
         }
         Text(
             text = greeting,
@@ -116,8 +116,8 @@ fun HomeScreen(
         Text(
             text = if (libraryNovels.isNotEmpty()) {
                 val count = libraryNovels.size
-                "$count ${if (count == 1) "novel" else "novels"} in your library"
-            } else "Start building your library",
+                "$count truyện trong thư viện"
+            } else "Bắt đầu xây dựng thư viện của bạn",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
@@ -128,13 +128,13 @@ fun HomeScreen(
         if (readingActivity.currentStreak > 0 || readingActivity.todayMinutes > 0) {
             val parts = mutableListOf<String>()
             if (readingActivity.currentStreak > 0) {
-                parts.add("${readingActivity.currentStreak}-day streak")
+                parts.add("Chuỗi ${readingActivity.currentStreak} ngày")
             }
             if (readingActivity.todayMinutes > 0) {
-                parts.add("${readingActivity.todayMinutes} min today")
+                parts.add("${readingActivity.todayMinutes} phút hôm nay")
             }
             if (readingActivity.todayChapters > 0) {
-                parts.add("${readingActivity.todayChapters} ch today")
+                parts.add("${readingActivity.todayChapters} chương hôm nay")
             }
             Text(
                 text = parts.joinToString(" · "),
@@ -147,7 +147,7 @@ fun HomeScreen(
         val incognito by (themePreferences?.incognito ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
         if (incognito) {
             Text(
-                text = "Incognito · reading isn't being recorded",
+                text = "Ẩn danh · không ghi lịch sử đọc",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.tertiary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
@@ -180,12 +180,12 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Your library awaits",
+                        text = "Thư viện đang chờ bạn",
                         style = MaterialTheme.typography.headlineSmall
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Browse novels or import an EPUB to get started",
+                        text = "Khám phá truyện hoặc nhập tệp EPUB để bắt đầu",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -197,7 +197,7 @@ fun HomeScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Browse Novels")
+                        Text("Khám phá truyện")
                     }
                 }
             }
@@ -212,7 +212,7 @@ fun HomeScreen(
 
                 // ── Continue Reading ────────────────────────────
                 if (continueReadingList.isNotEmpty()) {
-                    SectionHeader(title = "Continue Reading")
+                    SectionHeader(title = "Đọc tiếp")
                     Spacer(modifier = Modifier.height(10.dp))
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -241,7 +241,7 @@ fun HomeScreen(
                 // ── A highlight from the past, a different one each day ──
                 val allHighlights by remember { repository.getAllHighlightsWithBook() }.collectAsState(initial = emptyList())
                 highlightOfTheDay(allHighlights, java.time.LocalDate.now().toEpochDay())?.let { today ->
-                    SectionHeader(title = "From Your Highlights", action = "See all", onAction = onSeeHighlights)
+                    SectionHeader(title = "Từ ghi chú đoạn", action = "Xem tất cả", onAction = onSeeHighlights)
                     Spacer(modifier = Modifier.height(10.dp))
                     HighlightCard(today, onOpenHighlight, Modifier.padding(horizontal = 16.dp))
                     Spacer(modifier = Modifier.height(24.dp))
@@ -253,8 +253,8 @@ fun HomeScreen(
                 // detail screen (which clears the badge itself).
                 if (recentlyUpdated.isNotEmpty()) {
                     SectionHeader(
-                        title = "Recently Updated",
-                        action = "See all",
+                        title = "Mới cập nhật",
+                        action = "Xem tất cả",
                         onAction = onSeeUpdates
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -285,8 +285,8 @@ fun HomeScreen(
                 // don't need laziness. Overflow lives behind "See all"
                 // → the Library tab, the canonical collection view.
                 SectionHeader(
-                    title = "From Your Library",
-                    action = "See all",
+                    title = "Từ thư viện của bạn",
+                    action = "Xem tất cả",
                     onAction = onSeeLibrary
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -390,7 +390,7 @@ private fun CoverRailItem(
                         .padding(4.dp)
                 ) {
                     Text(
-                        text = "New",
+                        text = "Mới",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
@@ -456,7 +456,7 @@ private fun ContinueReadingCard(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = data.chapterTitle.ifEmpty { "Chapter ${data.currentChapter}" },
+                    text = data.chapterTitle.ifEmpty { "Chương ${data.currentChapter}" },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                     maxLines = 1,

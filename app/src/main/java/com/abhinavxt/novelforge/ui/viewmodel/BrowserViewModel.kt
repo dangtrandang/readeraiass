@@ -66,12 +66,12 @@ class BrowserViewModel(
     fun analyzeCurrentPage(url: String, renderedHtml: String, isChapterPage: Boolean) {
         val domain = SiteProfile.domainFromUrl(url)
         if (domain == null) {
-            _actionState.value = ActionState.Message("Invalid webpage URL", isError = true)
+            _actionState.value = ActionState.Message("URL trang web không hợp lệ", isError = true)
             return
         }
         viewModelScope.launch {
             _actionState.value = ActionState.Working(
-                if (isChapterPage) "Analyzing chapter DOM with AI…" else "Analyzing novel/TOC DOM with AI…"
+                if (isChapterPage) "Đang dùng AI phân tích trang chương…" else "Đang dùng AI phân tích trang truyện/mục lục…"
             )
             val existing = coordinator.profileStore.getForDomain(domain)
             var feedback: String? = null
@@ -88,27 +88,27 @@ class BrowserViewModel(
                 when (res) {
                     is AiSiteAnalyzer.AnalysisResult.NotConfigured -> {
                         _actionState.value = ActionState.Message(
-                            "Configure an AI API key in Settings → Translation to use AI Site Analyzer.",
+                            "Vui lòng cấu hình API key AI trong Cài đặt → Dịch truyện để dùng tính năng phân tích trang bằng AI.",
                             isError = true
                         )
                         return@launch
                     }
                     is AiSiteAnalyzer.AnalysisResult.Failed -> {
-                        _actionState.value = ActionState.Message("AI analysis failed: ${res.message}", isError = true)
+                        _actionState.value = ActionState.Message("Phân tích AI thất bại: ${res.message}", isError = true)
                         return@launch
                     }
                     is AiSiteAnalyzer.AnalysisResult.Success -> {
                         latestDraft = res.draft
                         if (isChapterPage) {
                             val v = validator.validateChapterPage(url, renderedHtml, res.draft)
-                            latestSummary = "Chapter: ${v.previewTitle.ifBlank { "(untitled)" }} (${v.charCount} chars)" +
-                                (v.resolvedTocUrl?.let { "\nTOC link: $it" } ?: "")
+                            latestSummary = "Chương: ${v.previewTitle.ifBlank { "(không tiêu đề)" }} (${v.charCount} ký tự)" +
+                                (v.resolvedTocUrl?.let { "\nLiên kết mục lục: $it" } ?: "")
                             latestIssues = v.issues
                             if (v.valid) break
                             feedback = v.issues.joinToString("; ")
                         } else {
                             val v = validator.validateNovelPage(url, renderedHtml, res.draft)
-                            latestSummary = "Novel: ${v.previewTitle} by ${v.previewAuthor}\nChapters found: ${v.chapterCount}"
+                            latestSummary = "Truyện: ${v.previewTitle} — ${v.previewAuthor}\nSố chương tìm thấy: ${v.chapterCount}"
                             latestIssues = v.issues
                             if (v.valid) break
                             feedback = v.issues.joinToString("; ")
@@ -119,7 +119,7 @@ class BrowserViewModel(
 
             val draft = latestDraft
             if (draft == null) {
-                _actionState.value = ActionState.Message("Could not produce a Site Profile draft.", isError = true)
+                _actionState.value = ActionState.Message("Không thể tạo bản nháp Hồ sơ trang.", isError = true)
                 return@launch
             }
             val verifiedDraft = draft.copy(
@@ -135,7 +135,7 @@ class BrowserViewModel(
                 draft.copy(verificationStatus = SiteProfileStatus.VERIFIED)
             )
             _activeProfile.value = saved
-            _actionState.value = ActionState.Message("Saved Site Profile for ${saved.domain} (v${saved.profileVersion})")
+            _actionState.value = ActionState.Message("Đã lưu Hồ sơ trang cho ${saved.domain} (v${saved.profileVersion})")
         }
     }
 
@@ -145,7 +145,7 @@ class BrowserViewModel(
      */
     fun importCurrentPage(url: String, renderedHtml: String) {
         viewModelScope.launch {
-            _actionState.value = ActionState.Working("Extracting novel details…")
+            _actionState.value = ActionState.Working("Đang trích xuất thông tin truyện…")
             try {
                 val resolution = coordinator.resolveUrl(url, renderedHtml)
                 when (resolution) {
@@ -153,7 +153,7 @@ class BrowserViewModel(
                         val novel = coordinator.fetchNovel(resolution, renderedHtml)
                         if (novel == null) {
                             _actionState.value = ActionState.Message(
-                                "Could not extract novel with profile ${resolution.profile.domain}. Try re-analyzing the page.",
+                                "Không thể trích xuất truyện bằng hồ sơ ${resolution.profile.domain}. Hãy thử phân tích lại trang.",
                                 isError = true
                             )
                             return@launch
@@ -168,7 +168,7 @@ class BrowserViewModel(
                     is IngestionCoordinator.Resolution.MatchedJsPlugin -> {
                         val novel = coordinator.fetchNovel(resolution)
                         if (novel == null) {
-                            _actionState.value = ActionState.Message("Plugin failed to load novel.", isError = true)
+                            _actionState.value = ActionState.Message("Plugin không thể tải truyện.", isError = true)
                             return@launch
                         }
                         repository.addToLibrary(novel)
@@ -180,17 +180,17 @@ class BrowserViewModel(
                     }
                     is IngestionCoordinator.Resolution.Unrecognized -> {
                         _actionState.value = ActionState.Message(
-                            "No Site Profile for ${resolution.domain ?: "this site"} yet. Tap \"Analyze\" first.",
+                            "Chưa có Hồ sơ trang cho ${resolution.domain ?: "trang này"}. Hãy nhấn \"AI Truyện\" hoặc \"AI Chương\" trước.",
                             isError = true
                         )
                     }
                     is IngestionCoordinator.Resolution.InvalidUrl -> {
-                        _actionState.value = ActionState.Message("Invalid URL", isError = true)
+                        _actionState.value = ActionState.Message("URL không hợp lệ", isError = true)
                     }
                 }
             } catch (e: Exception) {
                 Logger.e("BrowserViewModel", "Import failed", e)
-                _actionState.value = ActionState.Message("Import failed: ${e.message}", isError = true)
+                _actionState.value = ActionState.Message("Nhập thất bại: ${e.message}", isError = true)
             }
         }
     }

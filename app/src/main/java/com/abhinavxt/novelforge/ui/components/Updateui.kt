@@ -64,23 +64,23 @@ fun UpdateStatusRow(
     // Compute the displayed label + dot color once.
     val (label, sublabel, dotColor) = when (status) {
         is UpdateChecker.Status.Available -> Triple(
-            "Update available",
-            "v${status.info.latestVersion} · tap to download",
+            "Có bản cập nhật mới",
+            "v${status.info.latestVersion} · chạm để tải xuống",
             accent
         )
         is UpdateChecker.Status.UpToDate -> Triple(
-            "App is up to date",
-            "You're on v$currentVersion",
+            "Ứng dụng đã là bản mới nhất",
+            "Bạn đang dùng v$currentVersion",
             null
         )
         is UpdateChecker.Status.Failed -> Triple(
-            "Couldn't check for updates",
+            "Không thể kiểm tra cập nhật",
             status.message,
             errorColor
         )
         UpdateChecker.Status.Idle -> Triple(
-            "Check for updates",
-            "You're on v$currentVersion",
+            "Kiểm tra cập nhật",
+            "Bạn đang dùng v$currentVersion",
             null
         )
         UpdateChecker.Status.Disabled -> return
@@ -151,7 +151,7 @@ fun UpdateAvailableDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Update available",
+                text = "Có bản cập nhật mới",
                 style = MaterialTheme.typography.headlineSmall
             )
         },
@@ -169,14 +169,14 @@ fun UpdateAvailableDialog(
                 ) {
                     VersionBadge(
                         version = info.currentVersion,
-                        label = "current",
+                        label = "hiện tại",
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         textColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text("→", style = MaterialTheme.typography.titleLarge)
                     VersionBadge(
                         version = info.latestVersion,
-                        label = "new",
+                        label = "mới",
                         color = MaterialTheme.colorScheme.primary,
                         textColor = MaterialTheme.colorScheme.onPrimary
                     )
@@ -184,7 +184,7 @@ fun UpdateAvailableDialog(
                 if (info.releaseNotes.isNotBlank()) {
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "What's new",
+                        text = "Điểm mới",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -202,10 +202,7 @@ fun UpdateAvailableDialog(
                 if (onBackUp != null) {
                     Spacer(Modifier.height(20.dp))
                     Text(
-                        text = "Updating can change how your library is stored, " +
-                                "and there's no way back to an older version " +
-                                "afterwards. A backup takes a moment and means " +
-                                "nothing can be lost.",
+                        text = "Cập nhật có thể thay đổi cách lưu thư viện và không thể hạ xuống bản cũ. Hãy sao lưu nhanh trước để đảm bảo an toàn dữ liệu.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -215,16 +212,16 @@ fun UpdateAvailableDialog(
                     // makes the primary choice harder to find, and this is
                     // an aside rather than an alternative to updating.
                     OutlinedButton(onClick = onBackUp) {
-                        Text("Back up first")
+                        Text("Sao lưu trước")
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onUpdate) { Text("Download") }
+            TextButton(onClick = onUpdate) { Text("Tải xuống") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Later") }
+            TextButton(onClick = onDismiss) { Text("Để sau") }
         }
     )
 }
@@ -278,7 +275,7 @@ fun openUpdateUrlInBrowser(context: android.content.Context, url: String) {
         // Device has no browser installed — uncommon, but handle it.
         android.widget.Toast.makeText(
             context,
-            "No browser available to open the update link.",
+            "Không có trình duyệt để mở liên kết cập nhật.",
             android.widget.Toast.LENGTH_LONG
         ).show()
     }

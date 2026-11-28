@@ -217,7 +217,7 @@ internal fun NovelHeader(
                                 shape = RoundedCornerShape(6.dp)
                             ) {
                                 Text(
-                                    text = "Local",
+                                    text = "Nội bộ",
                                     style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -233,7 +233,7 @@ internal fun NovelHeader(
                                 shape = RoundedCornerShape(6.dp)
                             ) {
                                 Text(
-                                    text = "Archived",
+                                    text = "Đã lưu trữ",
                                     style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -261,7 +261,7 @@ internal fun NovelHeader(
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
-                                text = "${novel.chapters.size} ch",
+                                text = "${novel.chapters.size} chương",
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -307,7 +307,7 @@ internal fun NovelHeader(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (isInLibrary) "Added" else "Add")
+                        Text(if (isInLibrary) "Đã thêm" else "Thêm")
                     }
                 }
 
@@ -317,7 +317,7 @@ internal fun NovelHeader(
                     modifier = if (isLocalNovel || !AppConfig.ONLINE_SOURCES_ENABLED)
                         Modifier.fillMaxWidth() else Modifier.weight(1f)
                 ) {
-                    Text("Read")
+                    Text("Đọc")
                 }
             }
 
@@ -343,7 +343,7 @@ internal fun NovelHeader(
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Downloading ${downloadState?.downloadedChapters}/${downloadState?.totalChapters}")
+                        Text("Đang tải ${downloadState?.downloadedChapters}/${downloadState?.totalChapters}")
                     } else if (allDownloaded) {
                         Icon(
                             imageVector = Icons.Default.DownloadDone,
@@ -351,7 +351,7 @@ internal fun NovelHeader(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("All Downloaded")
+                        Text("Đã tải tất cả")
                     } else if (downloadedCount > 0) {
                         Icon(
                             imageVector = Icons.Default.Download,
@@ -359,7 +359,7 @@ internal fun NovelHeader(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Download Remaining (${totalCount - downloadedCount})")
+                        Text("Tải phần còn lại (${totalCount - downloadedCount})")
                     } else {
                         Icon(
                             imageVector = Icons.Default.Download,
@@ -367,7 +367,7 @@ internal fun NovelHeader(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Download All ($totalCount)")
+                        Text("Tải tất cả ($totalCount)")
                     }
                 }
 
@@ -377,14 +377,14 @@ internal fun NovelHeader(
                         onClick = { menuOpen = true },
                         enabled = !allDownloaded && novel.chapters.isNotEmpty()
                     ) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Download options")
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Tùy chọn tải xuống")
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         listOf<Pair<String, Int?>>(
-                            "Next 5 unread" to 5,
-                            "Next 10 unread" to 10,
-                            "Next 25 unread" to 25,
-                            "All remaining" to null
+                            "5 chương chưa đọc tiếp theo" to 5,
+                            "10 chương chưa đọc tiếp theo" to 10,
+                            "25 chương chưa đọc tiếp theo" to 25,
+                            "Tất cả chương còn lại" to null
                         ).forEach { (label, count) ->
                             DropdownMenuItem(
                                 text = { Text(label) },
@@ -412,12 +412,12 @@ internal fun NovelDescription(description: String) {
     }
     Column(modifier = Modifier.padding(16.dp)) {
         Text(
-            text = "Synopsis",
+            text = "Giới thiệu",
             style = MaterialTheme.typography.titleMedium
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = cleanDescription.ifEmpty { "No description available." },
+            text = cleanDescription.ifEmpty { "Chưa có mô tả." },
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 10,
             overflow = TextOverflow.Ellipsis
@@ -437,7 +437,7 @@ internal fun AudioVoicePicker(
 
     // Show current voice name in chip
     val displayVoiceName = remember(currentVoice) {
-        currentVoice?.displayName ?: "Select voice"
+        currentVoice?.displayName ?: "Chọn giọng đọc"
     }
 
     Row(
@@ -454,7 +454,7 @@ internal fun AudioVoicePicker(
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = "Audio voice:",
+            text = "Giọng đọc:",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.outline
         )
@@ -479,7 +479,7 @@ internal fun AudioVoicePicker(
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = "Change voice",
+                    contentDescription = "Đổi giọng đọc",
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -507,10 +507,10 @@ private fun VoiceSelectorDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Select Audio Voice") },
+        title = { Text("Chọn giọng đọc") },
         text = {
             if (voices.isEmpty()) {
-                Text("No voices available. Check device TTS settings or download neural voices from the reader screen.")
+                Text("Không có giọng đọc nào. Hãy kiểm tra cài đặt TTS trên thiết bị hoặc tải giọng đọc AI từ màn hình đọc.")
             } else {
                 LazyColumn(
                     modifier = Modifier
@@ -522,7 +522,7 @@ private fun VoiceSelectorDialog(
                     groupedVoices.forEach { (engine, engineVoices) ->
                         item {
                             Text(
-                                text = engine.ifBlank { "Voices" },
+                                text = engine.ifBlank { "Giọng đọc" },
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(vertical = 8.dp)
@@ -559,7 +559,7 @@ private fun VoiceSelectorDialog(
                                     if (voice.id == currentVoice?.id) {
                                         Icon(
                                             imageVector = Icons.Default.CheckCircle,
-                                            contentDescription = "Selected",
+                                            contentDescription = "Đã chọn",
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(20.dp)
                                         )
@@ -585,7 +585,7 @@ private fun VoiceSelectorDialog(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Get Neural Voices (Piper, Kokoro\u2026)")
+                            Text("Tải giọng đọc AI (Piper, Kokoro\u2026)")
                         }
                     }
                 }
@@ -593,7 +593,7 @@ private fun VoiceSelectorDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close")
+                Text("Đóng")
             }
         }
     )

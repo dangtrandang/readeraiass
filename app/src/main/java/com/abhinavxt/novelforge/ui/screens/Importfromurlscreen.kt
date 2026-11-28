@@ -91,12 +91,12 @@ fun ImportFromUrlScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Add Novel") },
+                title = { Text("Thêm truyện") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Quay lại"
                         )
                     }
                 }
@@ -125,15 +125,15 @@ fun ImportFromUrlScreen(
             ) {
                 when (val s = state) {
                     is ImportFromUrlViewModel.UiState.Resolving -> {
-                        LoadingBlock("Reading the link…")
+                        LoadingBlock("Đang đọc liên kết…")
                     }
                     is ImportFromUrlViewModel.UiState.Fetching -> {
-                        LoadingBlock("Getting novel details from ${s.sourceName}…")
+                        LoadingBlock("Đang tải thông tin truyện từ ${s.sourceName}…")
                     }
                     is ImportFromUrlViewModel.UiState.ReadingPage -> {
                         LoadingBlock(
-                            if (s.host.isBlank()) "Reading the page…"
-                            else "Reading the page from ${s.host}…"
+                            if (s.host.isBlank()) "Đang đọc trang…"
+                            else "Đang đọc trang từ ${s.host}…"
                         )
                     }
                     is ImportFromUrlViewModel.UiState.ArticleReady -> {
@@ -145,7 +145,7 @@ fun ImportFromUrlScreen(
                         )
                     }
                     is ImportFromUrlViewModel.UiState.Saving -> {
-                        LoadingBlock("Saving to your library…")
+                        LoadingBlock("Đang lưu vào thư viện…")
                     }
                     is ImportFromUrlViewModel.UiState.Saved -> {
                         // Terminal state: hop straight to the new book once DB write completes.
@@ -155,11 +155,11 @@ fun ImportFromUrlScreen(
                                 s.canonicalUrl.ifBlank { SourceManager.constructNovelUrl(s.novelId) }
                             )
                         }
-                        LoadingBlock("Opening \"${s.title}\"…")
+                        LoadingBlock("Đang mở \"${s.title}\"…")
                     }
                     is ImportFromUrlViewModel.UiState.Error -> {
                         ErrorBlock(
-                            title = "Couldn't load",
+                            title = "Không thể tải",
                             message = s.message,
                             url = s.url,
                             onBack = onBackClick,
@@ -255,12 +255,12 @@ private fun ErrorBlock(
         }
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onBack) { Text("Close") }
+            OutlinedButton(onClick = onBack) { Text("Đóng") }
             if (onOpenInBrowser != null && url.startsWith("http")) {
-                OutlinedButton(onClick = onOpenInBrowser) { Text("Browser") }
+                OutlinedButton(onClick = onOpenInBrowser) { Text("Trình duyệt") }
             }
             if (onRetry != null) {
-                Button(onClick = onRetry) { Text("Retry") }
+                Button(onClick = onRetry) { Text("Thử lại") }
             }
         }
     }
@@ -301,7 +301,7 @@ private fun ReadyBlock(
         if (state.author.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "by ${state.author}",
+                text = "Tác giả: ${state.author}",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -312,16 +312,16 @@ private fun ReadyBlock(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             InfoChip(label = state.sourceName)
             if (state.chapterCount > 0) {
-                InfoChip(label = "${state.chapterCount} chapters")
+                InfoChip(label = "${state.chapterCount} chương")
             }
             if (state.alreadyInLibrary) {
                 InfoChip(
-                    label = "In library",
+                    label = "Trong thư viện",
                     tint = MaterialTheme.colorScheme.tertiary
                 )
             }
             if (state.targetChapterUrl != null) {
-                InfoChip(label = "From chapter link")
+                InfoChip(label = "Từ liên kết chương")
             }
         }
 
@@ -349,10 +349,10 @@ private fun ReadyBlock(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
         ) {
-            OutlinedButton(onClick = onCancel) { Text("Cancel") }
+            OutlinedButton(onClick = onCancel) { Text("Hủy") }
             Spacer(Modifier.size(12.dp))
             Button(onClick = onAdd) {
-                Text(if (state.alreadyInLibrary) "Open" else "Add to library")
+                Text(if (state.alreadyInLibrary) "Mở" else "Thêm vào thư viện")
             }
         }
 
@@ -403,7 +403,7 @@ private fun ArticleReadyBlock(
         if (article.author.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "by ${article.author}",
+                text = "Tác giả: ${article.author}",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -414,8 +414,8 @@ private fun ArticleReadyBlock(
             if (article.siteName.isNotBlank()) {
                 InfoChip(label = article.siteName)
             }
-            InfoChip(label = "${article.wordCount} words")
-            InfoChip(label = "${article.paragraphs.size} paragraphs")
+            InfoChip(label = "${article.wordCount} từ")
+            InfoChip(label = "${article.paragraphs.size} đoạn")
         }
 
         Spacer(Modifier.height(20.dp))
@@ -446,11 +446,11 @@ private fun ArticleReadyBlock(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
         ) {
-            OutlinedButton(onClick = onCancel) { Text("Cancel") }
+            OutlinedButton(onClick = onCancel) { Text("Hủy") }
             Spacer(Modifier.size(8.dp))
-            OutlinedButton(onClick = onOpenInBrowser) { Text("Browser") }
+            OutlinedButton(onClick = onOpenInBrowser) { Text("Trình duyệt") }
             Spacer(Modifier.size(8.dp))
-            Button(onClick = onSave) { Text("Save page") }
+            Button(onClick = onSave) { Text("Lưu trang") }
         }
 
         Spacer(Modifier.height(24.dp))

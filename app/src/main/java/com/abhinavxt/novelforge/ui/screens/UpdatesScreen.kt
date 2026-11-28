@@ -65,12 +65,12 @@ fun UpdatesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Updates") },
+                title = { Text("Cập nhật") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Quay lại"
                         )
                     }
                 },
@@ -79,7 +79,7 @@ fun UpdatesScreen(
                         IconButton(onClick = { showClearConfirm = true }) {
                             Icon(
                                 imageVector = Icons.Default.ClearAll,
-                                contentDescription = "Clear all updates"
+                                contentDescription = "Xóa tất cả cập nhật"
                             )
                         }
                     }
@@ -103,12 +103,12 @@ fun UpdatesScreen(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "No updates yet",
+                        text = "Chưa có cập nhật nào",
                         style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "New chapters found by the update checker will appear here",
+                        text = "Các chương mới được tìm thấy sẽ hiển thị tại đây",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -137,18 +137,18 @@ fun UpdatesScreen(
     if (showClearConfirm) {
         AlertDialog(
             onDismissRequest = { showClearConfirm = false },
-            title = { Text("Clear all updates?") },
-            text = { Text("This clears the feed. Your novels and chapters are not affected.") },
+            title = { Text("Xóa tất cả cập nhật?") },
+            text = { Text("Thao tác này chỉ xóa danh sách thông báo. Truyện và chương của bạn không bị ảnh hưởng.") },
             confirmButton = {
                 TextButton(
                     onClick = {
                         viewModel.clearAll()
                         showClearConfirm = false
                     }
-                ) { Text("Clear") }
+                ) { Text("Xóa") }
             },
             dismissButton = {
-                TextButton(onClick = { showClearConfirm = false }) { Text("Cancel") }
+                TextButton(onClick = { showClearConfirm = false }) { Text("Hủy") }
             }
         )
     }
@@ -183,9 +183,9 @@ private fun UpdateRow(
             )
             Text(
                 text = if (update.newChapters == 1) {
-                    "1 new chapter · Ch. ${update.latestChapterNumber}"
+                    "1 chương mới · Ch. ${update.latestChapterNumber}"
                 } else {
-                    "${update.newChapters} new chapters · up to Ch. ${update.latestChapterNumber}"
+                    "${update.newChapters} chương mới · đến Ch. ${update.latestChapterNumber}"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
@@ -209,9 +209,9 @@ private fun relativeTime(timestamp: Long): String {
     val hours = TimeUnit.MILLISECONDS.toHours(diff)
     val days = TimeUnit.MILLISECONDS.toDays(diff)
     return when {
-        minutes < 1 -> "just now"
-        minutes < 60 -> "${minutes}m"
-        hours < 24 -> "${hours}h"
-        else -> "${days}d"
+        minutes < 1 -> "vừa xong"
+        minutes < 60 -> "${minutes} phút"
+        hours < 24 -> "${hours} giờ"
+        else -> "${days} ngày"
     }
 }

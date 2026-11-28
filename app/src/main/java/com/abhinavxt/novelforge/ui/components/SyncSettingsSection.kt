@@ -48,8 +48,8 @@ fun SyncSettingsSection(viewModel: SyncViewModel) {
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            "Keep your library, reading positions, bookmarks and highlights the same on your devices. " +
-                "It uses a WebDAV folder you provide, such as Nextcloud or a NAS. There is no NovelForge server.",
+            "Đồng bộ thư viện, vị trí đọc, dấu trang và ghi chú giữa các thiết bị của bạn. " +
+                "Sử dụng thư mục WebDAV do bạn tự cung cấp (như Nextcloud hoặc NAS). Không có máy chủ NovelForge.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -57,9 +57,9 @@ fun SyncSettingsSection(viewModel: SyncViewModel) {
         OutlinedTextField(
             value = s.serverUrl,
             onValueChange = viewModel::onServerUrlChange,
-            label = { Text("Server address") },
+            label = { Text("Địa chỉ máy chủ") },
             placeholder = { Text("https://cloud.example.com/remote.php/dav/files/NAME/") },
-            supportingText = { Text(s.urlError ?: "Must start with https://") },
+            supportingText = { Text(s.urlError ?: "Phải bắt đầu bằng https://") },
             isError = s.urlError != null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth()
@@ -67,19 +67,19 @@ fun SyncSettingsSection(viewModel: SyncViewModel) {
         OutlinedTextField(
             value = s.username,
             onValueChange = viewModel::onUsernameChange,
-            label = { Text("Username") },
+            label = { Text("Tên đăng nhập") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
             value = s.passwordInput,
             onValueChange = viewModel::onPasswordChange,
-            label = { Text("Password") },
-            placeholder = { if (s.passwordSaved) Text("Saved on this device") },
+            label = { Text("Mật khẩu") },
+            placeholder = { if (s.passwordSaved) Text("Đã lưu trên thiết bị này") },
             supportingText = {
                 Text(
-                    if (s.passwordSaved) "Leave empty to keep the saved password. It is stored encrypted and left out of backups."
-                    else "Stored encrypted on this phone and left out of backups."
+                    if (s.passwordSaved) "Để trống để giữ nguyên mật khẩu đã lưu. Được lưu mã hóa và không nằm trong bản sao lưu."
+                    else "Được lưu mã hóa trên điện thoại này và không nằm trong bản sao lưu."
                 )
             },
             singleLine = true,
@@ -89,7 +89,7 @@ fun SyncSettingsSection(viewModel: SyncViewModel) {
                 IconButton(onClick = { showPassword = !showPassword }) {
                     Icon(
                         if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                        contentDescription = if (showPassword) "Hide password" else "Show password"
+                        contentDescription = if (showPassword) "Ẩn mật khẩu" else "Hiện mật khẩu"
                     )
                 }
             },
@@ -98,19 +98,19 @@ fun SyncSettingsSection(viewModel: SyncViewModel) {
         OutlinedTextField(
             value = s.deviceName,
             onValueChange = viewModel::onDeviceNameChange,
-            label = { Text("Device name") },
-            supportingText = { Text("Shown to your other devices.") },
+            label = { Text("Tên thiết bị") },
+            supportingText = { Text("Hiển thị trên các thiết bị khác của bạn.") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
         if (s.pinnedFingerprint != null) {
             Text(
-                "Trusted certificate: ${s.pinnedFingerprint}",
+                "Chứng chỉ tin cậy: ${s.pinnedFingerprint}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            TextButton(onClick = viewModel::forgetCertificate) { Text("Stop trusting this certificate") }
+            TextButton(onClick = viewModel::forgetCertificate) { Text("Ngừng tin cậy chứng chỉ này") }
         }
 
         s.message?.let {
@@ -122,26 +122,26 @@ fun SyncSettingsSection(viewModel: SyncViewModel) {
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = viewModel::testConnection, enabled = !s.busy) { Text("Test connection") }
-            Button(onClick = viewModel::save, enabled = !s.busy) { Text(if (s.connected) "Save" else "Save and sync") }
+            OutlinedButton(onClick = viewModel::testConnection, enabled = !s.busy) { Text("Kiểm tra kết nối") }
+            Button(onClick = viewModel::save, enabled = !s.busy) { Text(if (s.connected) "Lưu" else "Lưu và đồng bộ") }
         }
         if (s.connected) {
             OutlinedButton(onClick = viewModel::syncNow, enabled = !s.busy) {
-                Text(if (s.busy) "Syncing..." else "Sync now")
+                Text(if (s.busy) "Đang đồng bộ..." else "Đồng bộ ngay")
             }
             Text(
                 if (s.lastSyncTime > 0L) {
-                    "Last synced " + DateUtils.getRelativeTimeSpanString(s.lastSyncTime) +
+                    "Đồng bộ lần cuối " + DateUtils.getRelativeTimeSpanString(s.lastSyncTime) +
                         if (s.lastResult.isNotBlank()) ". ${s.lastResult}" else ""
-                } else if (s.lastResult.isNotBlank()) s.lastResult else "Not synced yet",
+                } else if (s.lastResult.isNotBlank()) s.lastResult else "Chưa đồng bộ",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Sync automatically", style = MaterialTheme.typography.bodyLarge)
+                    Text("Tự động đồng bộ", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "When the app opens, after you stop reading, and every 12 hours.",
+                        "Khi mở ứng dụng, sau khi ngừng đọc và mỗi 12 giờ.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -160,26 +160,26 @@ fun SyncSettingsSection(viewModel: SyncViewModel) {
                     if (s.pendingRemoteRemovals > 0) {
                         val n = s.pendingRemoteRemovals
                         Text(
-                            "Sync is paused. Another device removed $n ${if (n == 1) "book" else "books"}. " +
-                                "Remove them here too, or keep them?",
+                            "Đồng bộ đang tạm dừng. Thiết bị khác đã xóa $n truyện. " +
+                                "Xóa trên thiết bị này hay giữ lại?",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
                         Row {
-                            TextButton(onClick = viewModel::removeHere, enabled = !s.busy) { Text("Remove here") }
-                            TextButton(onClick = viewModel::keepThem, enabled = !s.busy) { Text("Keep them") }
+                            TextButton(onClick = viewModel::removeHere, enabled = !s.busy) { Text("Xóa ở đây") }
+                            TextButton(onClick = viewModel::keepThem, enabled = !s.busy) { Text("Giữ lại") }
                         }
                     }
                     if (s.pendingLocalRemovals > 0) {
                         val n = s.pendingLocalRemovals
                         Text(
-                            "Sync is paused. This device no longer has $n ${if (n == 1) "book" else "books"} " +
-                                "that are in sync. Remove them from your other devices too? " +
-                                "Sync stays paused until you answer.",
+                            "Đồng bộ đang tạm dừng. Thiết bị này không còn $n truyện " +
+                                "đang được đồng bộ. Xóa khỏi các thiết bị khác luôn không? " +
+                                "Đồng bộ sẽ tạm dừng cho đến khi bạn chọn.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
-                        TextButton(onClick = viewModel::removeEverywhere, enabled = !s.busy) { Text("Remove everywhere") }
+                        TextButton(onClick = viewModel::removeEverywhere, enabled = !s.busy) { Text("Xóa ở mọi nơi") }
                     }
                 }
             }
@@ -187,30 +187,30 @@ fun SyncSettingsSection(viewModel: SyncViewModel) {
 
         if (s.skewWarning) {
             Text(
-                "The clock on one of your devices differs from the server's by more than 2 minutes. " +
-                    "Set its date and time to automatic, or edits may be ordered wrongly.",
+                "Đồng hồ trên một thiết bị của bạn lệch quá 2 phút so với máy chủ. " +
+                    "Hãy bật ngày giờ tự động để tránh sai thứ tự đồng bộ.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
         }
         s.skippedDevices.forEach {
             Text(
-                "Skipped $it",
+                "Đã bỏ qua $it",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
         }
 
         TextButton(onClick = { showWhat = !showWhat }) {
-            Text(if (showWhat) "Hide what is synced" else "What is synced")
+            Text(if (showWhat) "Ẩn nội dung đồng bộ" else "Những gì được đồng bộ")
         }
         if (showWhat) {
             Text(
-                "Synced: library, reading positions, bookmarks, highlights, categories, per-book looks and reading stats.\n\n" +
-                    "Not synced: chapter text, covers, book files, global reader settings and API keys. " +
-                    "An imported book syncs only between devices that have the same file.\n\n" +
-                    "Your server's owner can read the titles, highlights and notes stored there. " +
-                    "It is not end-to-end encrypted.",
+                "Được đồng bộ: thư viện, vị trí đọc, dấu trang, đánh dấu, danh mục, giao diện riêng từng truyện và thống kê đọc.\n\n" +
+                    "Không đồng bộ: nội dung chương, ảnh bìa, tệp sách, cài đặt đọc chung và API key. " +
+                    "Sách nhập thủ công chỉ đồng bộ giữa các thiết bị có cùng tệp.\n\n" +
+                    "Chủ máy chủ của bạn có thể đọc tiêu đề, đánh dấu và ghi chú lưu trên đó. " +
+                    "Dữ liệu không được mã hóa đầu cuối.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -218,7 +218,7 @@ fun SyncSettingsSection(viewModel: SyncViewModel) {
 
         if (s.connected) {
             TextButton(onClick = { confirmDisconnect = true }) {
-                Text("Disconnect", color = MaterialTheme.colorScheme.error)
+                Text("Ngắt kết nối", color = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -226,32 +226,32 @@ fun SyncSettingsSection(viewModel: SyncViewModel) {
     if (confirmDisconnect) {
         AlertDialog(
             onDismissRequest = { confirmDisconnect = false },
-            title = { Text("Disconnect sync?") },
+            title = { Text("Ngắt đồng bộ?") },
             text = {
                 Text(
-                    "This removes the server address and password from this device and turns sync off. " +
-                        "Nothing is deleted on the server or on your other devices."
+                    "Thao tác này sẽ xóa địa chỉ máy chủ và mật khẩu khỏi thiết bị này và tắt đồng bộ. " +
+                        "Không có dữ liệu nào bị xóa trên máy chủ hay các thiết bị khác."
                 )
             },
             confirmButton = {
-                TextButton(onClick = { confirmDisconnect = false; viewModel.disconnect() }) { Text("Disconnect") }
+                TextButton(onClick = { confirmDisconnect = false; viewModel.disconnect() }) { Text("Ngắt kết nối") }
             },
-            dismissButton = { TextButton(onClick = { confirmDisconnect = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmDisconnect = false }) { Text("Hủy") } }
         )
     }
 
     s.certificatePrompt?.let { fp ->
         AlertDialog(
             onDismissRequest = viewModel::declineCertificate,
-            title = { Text("Trust this certificate?") },
+            title = { Text("Tin cậy chứng chỉ này?") },
             text = {
                 Text(
-                    "The server's certificate is not signed by an authority this phone knows. " +
-                        "If this is your own server, check that this fingerprint (SHA-256) matches it:\n\n$fp"
+                    "Chứng chỉ của máy chủ không được ký bởi tổ chức mà thiết bị này nhận diện. " +
+                        "Nếu đây là máy chủ của bạn, hãy kiểm tra dấu vân tay (SHA-256) sau có khớp không:\n\n$fp"
                 )
             },
-            confirmButton = { TextButton(onClick = viewModel::trustCertificate) { Text("Trust this certificate") } },
-            dismissButton = { TextButton(onClick = viewModel::declineCertificate) { Text("Cancel") } }
+            confirmButton = { TextButton(onClick = viewModel::trustCertificate) { Text("Tin cậy chứng chỉ này") } },
+            dismissButton = { TextButton(onClick = viewModel::declineCertificate) { Text("Hủy") } }
         )
     }
 }

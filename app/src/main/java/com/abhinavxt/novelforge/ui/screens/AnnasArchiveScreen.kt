@@ -127,12 +127,12 @@ fun AnnasArchiveScreen(
                 title = { Text("Anna's Archive") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                     }
                 },
                 actions = {
                     IconButton(onClick = { showSettings = true }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Anna's Archive settings")
+                        Icon(Icons.Default.Settings, contentDescription = "Cài đặt Anna's Archive")
                     }
                 }
             )
@@ -152,12 +152,12 @@ fun AnnasArchiveScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Title, author or ISBN") },
+                placeholder = { Text("Tên sách, tác giả hoặc ISBN") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (search.query.isNotEmpty()) {
                         IconButton(onClick = { viewModel.onQueryChange("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear")
+                            Icon(Icons.Default.Clear, contentDescription = "Xóa")
                         }
                     }
                 },
@@ -174,21 +174,21 @@ fun AnnasArchiveScreen(
             Box(modifier = Modifier.fillMaxSize()) {
                 when {
                     search.loading -> CenteredMessage(
-                        "Searching… The first search can take a few seconds " +
-                                "while the site checks the connection.",
+                        "Đang tìm… Lần tìm đầu có thể mất vài giây " +
+                                "trong khi trang kiểm tra kết nối.",
                         spinner = true
                     )
                     search.error != null && search.books.isEmpty() -> CenteredMessage(
                         search.error!!,
-                        action = "Retry" to viewModel::submitSearch
+                        action = "Thử lại" to viewModel::submitSearch
                     )
                     search.searched && search.books.isEmpty() -> CenteredMessage(
-                        "No EPUBs found for \"${search.query.trim()}\". " +
-                                "Try fewer words, or loosen the filters."
+                        "Không tìm thấy tệp EPUB nào cho \"${search.query.trim()}\". " +
+                                "Hãy thử ít từ khóa hơn hoặc nới lỏng bộ lọc."
                     )
                     !search.searched -> CenteredMessage(
-                        "Search for a book. Results are EPUBs, which download in the " +
-                                "background and join your library like a file you picked yourself."
+                        "Tìm kiếm sách. Kết quả là tệp EPUB, sẽ tải nền " +
+                                "và thêm vào thư viện như tệp bạn tự nhập."
                     )
                     else -> ResultList(
                         state = search,
@@ -215,7 +215,7 @@ fun AnnasArchiveScreen(
                 selected = null
                 viewModel.download(book)
                 scope.launch {
-                    snackbar.showSnackbar("Downloading \"${book.title}\" in the background")
+                    snackbar.showSnackbar("Đang tải nền \"${book.title}\"")
                 }
             },
             onCancelDownload = {
@@ -471,7 +471,7 @@ private fun BookDialog(
                 if (editions.isNotEmpty()) {
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        if (editions.size == 1) "1 other edition" else "${editions.size} other editions",
+                        "${editions.size} ấn bản khác",
                         style = MaterialTheme.typography.titleSmall
                     )
                     editions.forEach { edition ->
@@ -504,15 +504,15 @@ private fun BookDialog(
         },
         confirmButton = {
             when (download) {
-                null -> Button(onClick = onAdd) { Text("Add to library") }
-                is BookDownloadState.Failed -> Button(onClick = onAdd) { Text("Retry") }
+                null -> Button(onClick = onAdd) { Text("Thêm vào thư viện") }
+                is BookDownloadState.Failed -> Button(onClick = onAdd) { Text("Thử lại") }
                 BookDownloadState.Queued, is BookDownloadState.Running ->
-                    TextButton(onClick = onCancelDownload) { Text("Cancel download") }
-                is BookDownloadState.Imported -> Button(onClick = { onOpen(download.novelId) }) { Text("Open") }
+                    TextButton(onClick = onCancelDownload) { Text("Hủy tải xuống") }
+                is BookDownloadState.Imported -> Button(onClick = { onOpen(download.novelId) }) { Text("Mở") }
                 is BookDownloadState.AlreadyInLibrary -> Unit
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Đóng") } }
     )
 }
 
@@ -537,10 +537,10 @@ private fun VerificationSheet(
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text("Quick check") },
+                    title = { Text("Kiểm tra nhanh") },
                     navigationIcon = {
                         IconButton(onClick = onCancel) {
-                            Icon(Icons.Default.Clear, contentDescription = "Cancel")
+                            Icon(Icons.Default.Clear, contentDescription = "Hủy")
                         }
                     }
                 )
@@ -548,9 +548,9 @@ private fun VerificationSheet(
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 Text(
-                    "Anna's Archive asks visitors to confirm they're a person. " +
-                            "Complete the check below; your search continues when it " +
-                            "passes, and you shouldn't be asked again for a while.",
+                    "Anna's Archive yêu cầu xác minh bạn là người dùng thật. " +
+                            "Hãy hoàn tất kiểm tra bên dưới; quá trình tìm kiếm sẽ " +
+                            "tự tiếp tục sau khi xác minh.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -590,17 +590,17 @@ private fun SettingsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Anna's Archive settings") },
+        title = { Text("Cài đặt Anna's Archive") },
         text = {
             Column {
                 OutlinedTextField(
                     value = mirror,
                     onValueChange = { mirror = it; error = null },
-                    label = { Text("Mirror") },
+                    label = { Text("Tên miền gương (Mirror)") },
                     singleLine = true,
                     isError = error != null,
                     supportingText = {
-                        Text(error ?: "The site changes domains often. If search stops working, try another.")
+                        Text(error ?: "Trang web thường xuyên đổi tên miền. Nếu tìm kiếm bị lỗi, hãy thử tên miền khác.")
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -608,13 +608,13 @@ private fun SettingsDialog(
                 OutlinedTextField(
                     value = key,
                     onValueChange = { key = it },
-                    label = { Text("Secret key (optional)") },
+                    label = { Text("Khóa bí mật (tùy chọn)") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     supportingText = {
                         Text(
-                            "For members. Skips the browser check and uses fast " +
-                                    "downloads. Without it, files come from LibGen."
+                            "Dành cho thành viên. Bỏ qua kiểm tra trình duyệt và tải " +
+                                    "tốc độ cao. Nếu bỏ trống, tệp sẽ tải từ LibGen."
                         )
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -625,8 +625,8 @@ private fun SettingsDialog(
             Button(onClick = {
                 error = onSave(mirror, key)
                 if (error == null) onDismiss()
-            }) { Text("Save") }
+            }) { Text("Lưu") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Hủy") } }
     )
 }

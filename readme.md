@@ -18,8 +18,17 @@
   - Chuyển Reader (`ReaderViewModel`, `ReaderContent`), `DownloadManager`/`DownloadQueue`/`ReadChapterCleanup`, `ChapterPrefetcher`, `TranslationManager` (tạo bản `TRANSLATED` riêng, không ghi đè `ORIGINAL`), `EpubImporter`/`WebPageImporter`/`UpdateCheckerWorker`, `TextDocumentParser` (nhận diện chương Trung/Việt), `LocalBookArchive`, `TTSManager` (chuyển chương nền đọc active version + hủy `advanceJob`), `ReaderAssistant`, `Recap`, `EpubExporter`, `DatabaseCompactor` và toàn bộ truy vấn FTS/Codex sang `ChapterContentResolver` / `ChapterVersionStore`.
   - Bổ sung `HighlightEntity.versionId` (Room v33, giữ nguyên highlight cũ như `legacy anchor` và không áp dụng lệch offset lên bản dịch).
   - Kích hoạt `ChapterStorageMigrator` + `verifyAndRepairStorage()` chạy nền an toàn khi khởi động ứng dụng.
-- [ ] **Milestone M3:** Browser + Content Ingestion (WebView + DOM Extraction + `SiteProfile` + `JsPluginAdapter`).
-- [ ] **Milestone M4:** AI Site Analyzer & tự động sinh/xác minh `SiteProfile`.
+- [x] **Milestone M3 — Browser + Content Ingestion + Site Profile (Room v34):**
+  - Tích hợp `BrowserScreen` (WebView thật hỗ trợ cookie/session, đăng nhập thủ công, CAPTCHA) cùng lối vào trực tiếp từ Thư viện và luồng nhập URL (`ACTION_SEND`, clipboard, nhập tay).
+  - Thiết kế `SiteProfile` theo domain gồm 4 nhóm quy tắc tách biệt (`NovelInfoRules`, `TocRules`, `ChapterContentRules`, `PaginationRules`) + `profileVersion` + `verificationStatus`.
+  - Xây `DomExtractionEngine` tải mục lục đa trang và nội dung chương hàng loạt với **0 lần gọi LLM**, tự nhận diện bảng mã (`UTF-8`/`GBK`/`GB18030`), tự động fallback sang WebView ẩn khi gặp `HTTP 403/503` hoặc trang render JS động, và lưu bản gốc qua `ChapterVersionStore.saveOriginal()`.
+  - Giữ `JsPlugin` cũ qua `JsPluginAdapter`, sửa lỗi ảnh bìa Coil 403 (gửi kèm WebView Cookie + User-Agent + Referer) và bổ sung `<queries>` `TTS_SERVICE` cho Android 11+.
+- [x] **Milestone M4 — AI Site Analyzer, Novel Memory, System Prompt & Tối ưu UX (Room v35):**
+  - `LlmGateway` hỗ trợ retry/backoff lỗi `429`, `DomSnapshotSanitizer`, `AiSiteAnalyzer` + `SiteProfileValidator` (tự xác minh tối đa 2 vòng), và tự đánh dấu `SiteProfile` là `INVALIDATED` sau 3 lỗi trích xuất liên tiếp.
+  - Bổ sung nút **`Tải model` / `Tải lại`** (lấy danh sách model thật từ `/models` + hộp thoại tìm kiếm) và **`Kiểm tra API`** ngay trong **Cài đặt → Dịch truyện**.
+  - Triển khai **Trí nhớ truyện (`NovelMemory`)** lưu theo từng bộ (Thể loại, Văn phong & xưng hô, Tóm tắt cốt truyện, Nhân vật, Lệnh riêng của truyện) kèm nút **`AI tự tạo trí nhớ`**, kết hợp **Lệnh hệ thống chung (`Global System Prompt`)** tự động tiêm vào mọi lượt dịch chương.
+  - Tinh gọn UX đọc & nghe: nghe 1 chạm qua nút tai nghe `🎧` kèm mini-player gọn dưới đáy màn hình, bỏ nút `▶` tự cuộn dễ gây nhầm lẫn trên thanh đọc.
+  - **Việt hóa toàn bộ giao diện ứng dụng** (Trang chủ, Tìm kiếm, Thư viện, Chi tiết truyện, Trình đọc, Trình duyệt, Dịch truyện, Trí nhớ truyện, Cài đặt, Sách nói, Từ điển truyện, Thống kê…).
 - [ ] **Milestone M5:** Kiểm thử tích hợp, đối chiếu SHA-256 migration, tương thích `BackupManager` và nghiệm thu MVP.
 
 ---

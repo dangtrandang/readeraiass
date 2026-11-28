@@ -65,10 +65,10 @@ fun HighlightsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Highlights") },
+                title = { Text("Ghi chú đoạn") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                     }
                 }
             )
@@ -79,7 +79,7 @@ fun HighlightsScreen(
             list == null -> Unit
             list.isEmpty() -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 Text(
-                    "No highlights yet. Select text while reading and tap Highlight.",
+                    "Chưa có ghi chú đoạn nào. Chọn văn bản khi đọc và nhấn Đánh dấu.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(32.dp)
                 )
@@ -97,7 +97,7 @@ fun HighlightsScreen(
                             Modifier.horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            FilterChip(selected = book == null, onClick = { book = null }, label = { Text("All books") })
+                            FilterChip(selected = book == null, onClick = { book = null }, label = { Text("Tất cả sách") })
                             books.forEach { (id, title) ->
                                 FilterChip(
                                     selected = book == id,
@@ -158,7 +158,7 @@ fun HighlightCard(
             }
             if (onShare != null) {
                 IconButton(onClick = { onShare(item) }) {
-                    Icon(Icons.Default.Share, contentDescription = "Share as image")
+                    Icon(Icons.Default.Share, contentDescription = "Chia sẻ dạng ảnh")
                 }
             }
         }

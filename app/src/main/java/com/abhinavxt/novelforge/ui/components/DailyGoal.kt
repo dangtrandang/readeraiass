@@ -27,8 +27,8 @@ fun DailyGoalBar(todayMinutes: Int, goalMinutes: Int, modifier: Modifier = Modif
     val met = todayMinutes >= goalMinutes
     Column(modifier) {
         Text(
-            text = if (met) "Daily goal met · $todayMinutes min today"
-            else "$todayMinutes / $goalMinutes min today",
+            text = if (met) "Đạt mục tiêu ngày · $todayMinutes phút hôm nay"
+            else "$todayMinutes / $goalMinutes phút hôm nay",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -44,7 +44,7 @@ fun DailyGoalBar(todayMinutes: Int, goalMinutes: Int, modifier: Modifier = Modif
 fun DailyGoalDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Daily reading goal") },
+        title = { Text("Mục tiêu đọc mỗi ngày") },
         text = {
             Column {
                 DAILY_GOAL_CHOICES.forEach { minutes ->
@@ -53,12 +53,12 @@ fun DailyGoalDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) 
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(selected = minutes == current, onClick = { onPick(minutes) })
-                        Text(if (minutes == 0) "No goal" else "$minutes minutes a day")
+                        Text(if (minutes == 0) "Không đặt mục tiêu" else "$minutes phút mỗi ngày")
                     }
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Hủy") } }
     )
 }

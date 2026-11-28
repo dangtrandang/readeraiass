@@ -131,23 +131,22 @@ fun CodexScreen(
     if (confirmRebuild) {
         AlertDialog(
             onDismissRequest = { confirmRebuild = false },
-            title = { Text("Rebuild codex?") },
+            title = { Text("Tạo lại từ điển truyện?") },
             text = {
                 Text(
-                    "Every downloaded chapter is scanned again from the " +
-                            "beginning. Existing entries are replaced. Nothing " +
-                            "you've written — bookmarks, highlights, notes — is " +
-                            "affected."
+                    "Mọi chương đã tải sẽ được quét lại từ đầu. Các mục hiện có " +
+                            "sẽ được thay thế. Dữ liệu của bạn — dấu trang, ghi chú đoạn, " +
+                            "ghi chú — không bị ảnh hưởng."
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRebuild = false
                     viewModel.startScan(rebuild = true)
-                }) { Text("Rebuild") }
+                }) { Text("Tạo lại") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmRebuild = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmRebuild = false }) { Text("Hủy") }
             }
         )
     }
@@ -155,16 +154,16 @@ fun CodexScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Codex") },
+                title = { Text("Từ điển truyện") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                     }
                 },
                 actions = {
                     // Relationship graph — who appears with whom.
                     IconButton(onClick = onGraphClick) {
-                        Icon(Icons.Default.Hub, contentDescription = "Relationship graph")
+                        Icon(Icons.Default.Hub, contentDescription = "Sơ đồ quan hệ")
                     }
                     // Incremental: only chapters downloaded since the
                     // last scan are processed.
@@ -172,7 +171,7 @@ fun CodexScreen(
                         onClick = { viewModel.startScan() },
                         enabled = scanState is CodexViewModel.ScanState.Idle
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Rescan new chapters")
+                        Icon(Icons.Default.Refresh, contentDescription = "Quét lại chương mới")
                     }
                     // A full rebuild has to be reachable from the populated
                     // list, not only from the empty state. The incremental
@@ -183,14 +182,14 @@ fun CodexScreen(
                         onClick = { menuExpanded = true },
                         enabled = scanState is CodexViewModel.ScanState.Idle
                     ) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More options")
+                        Icon(Icons.Default.MoreVert, contentDescription = "Tùy chọn khác")
                     }
                     DropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Rebuild from scratch") },
+                            text = { Text("Tạo lại từ đầu") },
                             onClick = {
                                 menuExpanded = false
                                 confirmRebuild = true
@@ -211,8 +210,8 @@ fun CodexScreen(
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Text(
                             text = if (scan.total > 0) {
-                                "Scanning chapter ${scan.scanned}/${scan.total}…"
-                            } else "Preparing scan…",
+                                "Đang quét chương ${scan.scanned}/${scan.total}…"
+                            } else "Đang chuẩn bị quét…",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -230,9 +229,9 @@ fun CodexScreen(
                 // Never scanned and nothing running: invite.
                 hasScanned == false && scanState is CodexViewModel.ScanState.Idle -> {
                     CodexEmptyState(
-                        title = "Build the codex",
-                        subtitle = "Offline heuristics scan your downloaded chapters and find every recurring character, place, and faction.",
-                        buttonLabel = "Scan downloaded chapters",
+                        title = "Tạo từ điển truyện",
+                        subtitle = "Quét ngoại tuyến các chương đã tải để tìm mọi nhân vật, địa danh và thế lực xuất hiện lặp lại.",
+                        buttonLabel = "Quét các chương đã tải",
                         onButtonClick = { viewModel.startScan() }
                     )
                 }
@@ -240,13 +239,13 @@ fun CodexScreen(
                 hasScanned == true && names.isEmpty() && filter.isBlank() &&
                         scanState is CodexViewModel.ScanState.Idle -> {
                     CodexEmptyState(
-                        title = "No entries yet",
+                        title = "Chưa có mục nào",
                         subtitle = if (spoilerGuard) {
-                            "Nothing found up to your reading position. Read further, download more chapters, or turn off the spoiler guard."
+                            "Chưa tìm thấy mục nào tính đến vị trí bạn đang đọc. Hãy đọc tiếp, tải thêm chương hoặc tắt chống tiết lộ nội dung."
                         } else {
-                            "No recurring names found in the downloaded chapters."
+                            "Không tìm thấy tên nào xuất hiện lặp lại trong các chương đã tải."
                         },
-                        buttonLabel = "Rebuild from scratch",
+                        buttonLabel = "Tạo lại từ đầu",
                         onButtonClick = { viewModel.startScan(rebuild = true) }
                     )
                 }
@@ -258,11 +257,11 @@ fun CodexScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
-                        placeholder = { Text("Filter names…") },
+                        placeholder = { Text("Lọc tên…") },
                         trailingIcon = {
                             if (filter.isNotEmpty()) {
                                 IconButton(onClick = { viewModel.setFilter("") }) {
-                                    Icon(Icons.Default.Clear, contentDescription = "Clear filter")
+                                    Icon(Icons.Default.Clear, contentDescription = "Xóa bộ lọc")
                                 }
                             }
                         },
@@ -275,8 +274,8 @@ fun CodexScreen(
                             onClick = { viewModel.toggleSpoilerGuard() },
                             label = {
                                 Text(
-                                    if (spoilerGuard) "Spoiler guard · up to Ch. $ceiling"
-                                    else "Spoiler guard off"
+                                    if (spoilerGuard) "Chống tiết lộ · đến Ch. $ceiling"
+                                    else "Đã tắt chống tiết lộ"
                                 )
                             },
                             leadingIcon = {
@@ -393,7 +392,7 @@ private fun CodexNameRow(
             // A range beats a start: "since Ch. 4" reads the same for
             // someone who left in chapter 5 and someone still around.
             text = buildString {
-                append("${entry.occurrences} mentions · ${entry.chapterCount} chapters · Ch. ")
+                append("${entry.occurrences} lần nhắc · ${entry.chapterCount} chương · Ch. ")
                 append(entry.firstChapterNumber)
                 if (entry.lastChapterNumber > entry.firstChapterNumber) {
                     append("–${entry.lastChapterNumber}")
@@ -431,7 +430,7 @@ private fun CodexDetailContent(
         )
         detail.entry?.let { e ->
             Text(
-                text = "First appears in Ch. ${e.firstChapterNumber} · ${e.occurrences} mentions across ${e.chapterCount} chapters",
+                text = "Xuất hiện lần đầu ở Ch. ${e.firstChapterNumber} · ${e.occurrences} lần nhắc trong ${e.chapterCount} chương",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -471,7 +470,7 @@ private fun CodexDetailContent(
         // ── Highlights mentioning this name ─────────────────────
         if (detail.highlights.isNotEmpty()) {
             Text(
-                text = "Your highlights (${detail.highlights.size})",
+                text = "Ghi chú đoạn của bạn (${detail.highlights.size})",
                 style = MaterialTheme.typography.titleSmall
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -479,7 +478,7 @@ private fun CodexDetailContent(
 
         // ── Mentions ────────────────────────────────────────────
         Text(
-            text = "Mentions (${detail.mentions.size}${if (detail.mentions.size >= 400) "+" else ""})",
+            text = "Lần xuất hiện (${detail.mentions.size}${if (detail.mentions.size >= 400) "+" else ""})",
             style = MaterialTheme.typography.titleSmall
         )
         // Bounded: a LazyColumn inside a bottom sheet must not ask for
@@ -502,7 +501,7 @@ private fun CodexDetailContent(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Highlight · Ch. ${hl.chapterNumber}",
+                        text = "Ghi chú đoạn · Ch. ${hl.chapterNumber}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -526,13 +525,13 @@ private fun AskAboutCharacter(name: String, answer: AiReply?, onAsk: (String) ->
         value = question,
         onValueChange = { question = it },
         modifier = Modifier.fillMaxWidth(),
-        label = { Text("Ask about $name") },
+        label = { Text("Hỏi về $name") },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(onSend = { onAsk(question) }),
         trailingIcon = {
             IconButton(onClick = { onAsk(question) }, enabled = question.isNotBlank() && answer != AiReply.Loading) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Ask")
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Hỏi")
             }
         }
     )
@@ -540,7 +539,7 @@ private fun AskAboutCharacter(name: String, answer: AiReply?, onAsk: (String) ->
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        listOf("Who is this?", "What have they done so far?", "How do they relate to the others?").forEach { s ->
+        listOf("Đây là ai?", "Họ đã làm gì cho đến nay?", "Họ có quan hệ thế nào với những người khác?").forEach { s ->
             SuggestionChip(onClick = { question = s }, label = { Text(s) })
         }
     }

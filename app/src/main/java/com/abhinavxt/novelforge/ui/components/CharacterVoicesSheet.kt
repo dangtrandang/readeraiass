@@ -68,16 +68,16 @@ fun CharacterVoicesSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
-                Text("Character voices", style = MaterialTheme.typography.titleLarge)
+                Text("Giọng đọc nhân vật", style = MaterialTheme.typography.titleLarge)
             }
             if (voices.narratorPickable) {
                 item {
-                    VoiceRow("Narrator", speakers, cast.narrator, allowNone = false) { update(cast.copy(narrator = it ?: "0")) }
+                    VoiceRow("Người dẫn truyện", speakers, cast.narrator, allowNone = false) { update(cast.copy(narrator = it ?: "0")) }
                 }
             } else {
                 item {
                     Text(
-                        "The narrator keeps the voice you chose for reading; pick the voices of characters below.",
+                        "Người dẫn truyện dùng giọng bạn đã chọn để đọc; hãy chọn giọng cho từng nhân vật bên dưới.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -86,10 +86,10 @@ fun CharacterVoicesSheet(
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Give characters their own voices", style = MaterialTheme.typography.bodyLarge)
+                        Text("Gán giọng riêng cho nhân vật", style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "Quotes are read in the speaker's voice when the text says who's talking " +
-                                "(\"said Lin\") or only one character is in the paragraph. Applies from the next time you press play.",
+                            "Lời thoại sẽ được đọc bằng giọng nhân vật khi văn bản ghi rõ người nói " +
+                                "(\"Lâm nói\") hoặc chỉ có một nhân vật trong đoạn. Áp dụng từ lần phát tiếp theo.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -99,14 +99,14 @@ fun CharacterVoicesSheet(
             }
             if (cast.enabled) {
                 item {
-                    VoiceRow("Anyone else", speakers, cast.otherDialogue, allowNone = true) { update(cast.copy(otherDialogue = it)) }
+                    VoiceRow("Nhân vật khác", speakers, cast.otherDialogue, allowNone = true) { update(cast.copy(otherDialogue = it)) }
                 }
                 val list = characters
                 when {
                     list == null -> Unit
                     list.isEmpty() -> item {
                         Text(
-                            "No characters yet. Open the codex and scan the book, then come back.",
+                            "Chưa có nhân vật nào. Hãy mở từ điển nhân vật (Codex) và quét truyện, sau đó quay lại.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -118,10 +118,10 @@ fun CharacterVoicesSheet(
                                     update(cast.copy(characters = Speakers.autoCastVoices(list, genders, speakers, narrator)))
                                 },
                                 modifier = Modifier.fillMaxWidth()
-                            ) { Text("Cast everyone automatically") }
+                            ) { Text("Tự động phân giọng cho tất cả") }
                             if (genders.isEmpty()) {
                                 Text(
-                                    "Translated books know who's female or male from the glossary; here, fix any voice by hand.",
+                                    "Truyện đã dịch sẽ nhận diện giới tính từ bảng thuật ngữ; tại đây bạn có thể chỉnh thủ công.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -149,7 +149,7 @@ private fun VoiceRow(label: String, speakers: List<CastVoice>, current: String?,
                 Text(com.abhinavxt.novelforge.data.tts.Speakers.pickLabel(speakers, current), maxLines = 1)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                if (allowNone) DropdownMenuItem(text = { Text("Narrator's voice") }, onClick = { open = false; onPick(null) })
+                if (allowNone) DropdownMenuItem(text = { Text("Giọng người dẫn truyện") }, onClick = { open = false; onPick(null) })
                 speakers.forEach { speaker ->
                     DropdownMenuItem(text = { Text(speaker.label) }, onClick = { open = false; onPick(speaker.id) })
                 }

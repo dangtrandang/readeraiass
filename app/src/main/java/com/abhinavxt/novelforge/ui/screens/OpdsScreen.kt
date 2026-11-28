@@ -116,14 +116,14 @@ fun OpdsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        page?.title ?: "Book catalogs",
+                        page?.title ?: "Danh mục sách",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = { if (!viewModel.back()) onBackClick() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                     }
                 }
             )
@@ -133,7 +133,7 @@ fun OpdsScreen(
                 ExtendedFloatingActionButton(
                     onClick = { adding = true },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text("Add catalog") }
+                    text = { Text("Thêm danh mục") }
                 )
             }
         },
@@ -176,7 +176,7 @@ fun OpdsScreen(
             onDownload = { acquisition ->
                 selected = null
                 viewModel.download(entry, acquisition)
-                scope.launch { snackbar.showSnackbar("Downloading \"${entry.title}\" in the background") }
+                scope.launch { snackbar.showSnackbar("Đang tải nền \"${entry.title}\"") }
             },
             onCancel = { acquisition ->
                 viewModel.cancelDownload(acquisition)
@@ -212,14 +212,14 @@ private fun CatalogList(
     onEdit: (OpdsCatalog) -> Unit
 ) {
     if (catalogs.isEmpty()) {
-        Message("No catalogs yet. Add one, such as Project Gutenberg or your own Calibre-Web server.")
+        Message("Chưa có danh mục nào. Hãy thêm danh mục như Project Gutenberg hoặc máy chủ Calibre-Web của bạn.")
         return
     }
     LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
         item {
             Text(
-                "Catalogs list free or your own books. Adding one downloads it in the " +
-                        "background and imports it like a file you picked yourself.",
+                "Danh mục liệt kê sách miễn phí hoặc sách của riêng bạn. Khi thêm, sách sẽ tải " +
+                        "nền và nhập vào thư viện như tệp bạn tự chọn.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp)
@@ -241,7 +241,7 @@ private fun CatalogList(
                         if (catalog.needsLogin) {
                             Spacer(Modifier.width(6.dp))
                             Icon(
-                                Icons.Default.Lock, contentDescription = "Signs in",
+                                Icons.Default.Lock, contentDescription = "Cần đăng nhập",
                                 modifier = Modifier.size(14.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -256,7 +256,7 @@ private fun CatalogList(
                     )
                 }
                 IconButton(onClick = { onEdit(catalog) }) {
-                    Icon(Icons.Default.Edit, contentDescription = "Edit ${catalog.name}")
+                    Icon(Icons.Default.Edit, contentDescription = "Sửa ${catalog.name}")
                 }
             }
             HorizontalDivider(Modifier.padding(start = 56.dp))
@@ -285,11 +285,11 @@ private fun FeedPage(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Search ${page.catalog.name}") },
+                placeholder = { Text("Tìm trong ${page.catalog.name}") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
-                        IconButton(onClick = { query = "" }) { Icon(Icons.Default.Clear, contentDescription = "Clear") }
+                        IconButton(onClick = { query = "" }) { Icon(Icons.Default.Clear, contentDescription = "Xóa") }
                     }
                 },
                 singleLine = true,
@@ -303,8 +303,8 @@ private fun FeedPage(
 
         when {
             page.loading -> SkeletonOpdsList()
-            page.error != null && page.entries.isEmpty() -> Message(page.error, action = "Retry" to onRetry)
-            page.entries.isEmpty() -> Message(if (page.query != null) "Nothing found." else "This section is empty.")
+            page.error != null && page.entries.isEmpty() -> Message(page.error, action = "Thử lại" to onRetry)
+            page.entries.isEmpty() -> Message(if (page.query != null) "Không tìm thấy kết quả." else "Mục này đang trống.")
             else -> {
                 val listState = rememberLazyListState()
                 val nearEnd by remember {
@@ -382,7 +382,7 @@ private fun EntryRow(entry: OpdsEntry, download: BookDownloadState?, onClick: ()
             }
             if (entry.isBook && entry.acquisitions.isEmpty()) {
                 Text(
-                    "Not available as EPUB (${entry.otherFormats.joinToString(", ")})",
+                    "Không có định dạng EPUB (${entry.otherFormats.joinToString(", ")})",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -449,9 +449,9 @@ private fun BookDialog(
                 if (entry.acquisitions.isEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "This book isn't offered as EPUB here" +
-                                (entry.otherFormats.takeIf { it.isNotEmpty() }?.joinToString(", ", " (only ", ")") ?: "") +
-                                ", which is what NovelForge imports.",
+                        "Sách này không có định dạng EPUB tại đây" +
+                                (entry.otherFormats.takeIf { it.isNotEmpty() }?.joinToString(", ", " (chỉ có ", ")") ?: "") +
+                                ", trong khi NovelForge cần EPUB để nhập.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                 } else if (!active && download?.second !is BookDownloadState.Imported) {
@@ -463,7 +463,7 @@ private fun BookDialog(
                         }
                         if (i == 0) {
                             Button(onClick = { onDownload(a) }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Add · $label", maxLines = 2, textAlign = TextAlign.Center)
+                                Text("Thêm · $label", maxLines = 2, textAlign = TextAlign.Center)
                             }
                         } else {
                             OutlinedButton(onClick = { onDownload(a) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -482,13 +482,13 @@ private fun BookDialog(
         },
         confirmButton = {
             when (val state = download?.second) {
-                is BookDownloadState.Imported -> Button(onClick = { onOpen(state.novelId) }) { Text("Open") }
+                is BookDownloadState.Imported -> Button(onClick = { onOpen(state.novelId) }) { Text("Mở") }
                 BookDownloadState.Queued, is BookDownloadState.Running ->
-                    TextButton(onClick = { onCancel(download.first) }) { Text("Cancel download") }
+                    TextButton(onClick = { onCancel(download.first) }) { Text("Hủy tải xuống") }
                 else -> Unit
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Đóng") } }
     )
 }
 
@@ -511,23 +511,23 @@ private fun CatalogDialog(
     if (confirmDelete && onDelete != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Remove ${catalog?.name}?") },
-            text = { Text("Books you've already added stay in your library.") },
+            title = { Text("Xóa ${catalog?.name}?") },
+            text = { Text("Các sách bạn đã thêm vẫn giữ nguyên trong thư viện.") },
             confirmButton = {
-                TextButton(onClick = { onDelete(); onDismiss() }) { Text("Remove") }
+                TextButton(onClick = { onDelete(); onDismiss() }) { Text("Xóa") }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Hủy") } }
         )
         return
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (catalog == null) "Add catalog" else "Edit catalog") },
+        title = { Text(if (catalog == null) "Thêm danh mục" else "Sửa danh mục") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (catalog == null) {
-                    Text("Suggestions", style = MaterialTheme.typography.labelLarge)
+                    Text("Gợi ý", style = MaterialTheme.typography.labelLarge)
                     OpdsCatalogStore.SUGGESTIONS.forEach { s ->
                         Text(
                             s.name,
@@ -552,25 +552,25 @@ private fun CatalogDialog(
                 }
                 OutlinedTextField(
                     value = name, onValueChange = { name = it },
-                    label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                    label = { Text("Tên") }, singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = url, onValueChange = { url = it; error = null },
-                    label = { Text("OPDS address") }, singleLine = true, isError = error != null,
+                    label = { Text("Địa chỉ OPDS") }, singleLine = true, isError = error != null,
                     supportingText = error?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = username, onValueChange = { username = it },
-                    label = { Text("Username or email (if it signs in)") }, singleLine = true,
+                    label = { Text("Tên đăng nhập hoặc email (nếu cần)") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = password, onValueChange = { password = it },
-                    label = { Text("Password") }, singleLine = true,
+                    label = { Text("Mật khẩu") }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
-                    supportingText = { Text("Kept on this device only; left out of backups.") },
+                    supportingText = { Text("Chỉ lưu trên thiết bị này; không đưa vào bản sao lưu.") },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -579,12 +579,12 @@ private fun CatalogDialog(
             Button(onClick = {
                 error = onSave(name, url, username, password)
                 if (error == null) onDismiss()
-            }) { Text("Save") }
+            }) { Text("Lưu") }
         },
         dismissButton = {
             Row {
-                if (onDelete != null) TextButton(onClick = { confirmDelete = true }) { Text("Remove") }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                if (onDelete != null) TextButton(onClick = { confirmDelete = true }) { Text("Xóa") }
+                TextButton(onClick = onDismiss) { Text("Hủy") }
             }
         }
     )

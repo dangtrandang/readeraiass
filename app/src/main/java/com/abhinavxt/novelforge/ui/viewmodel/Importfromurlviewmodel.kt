@@ -121,8 +121,8 @@ class ImportFromUrlViewModel(
                     is IngestionCoordinator.Resolution.InvalidUrl -> {
                         _uiState.value = UiState.Error(
                             url = url,
-                            message = "That doesn't look like a web link. Paste the full " +
-                                    "address of the page you want to save.",
+                            message = "Liên kết không hợp lệ. Hãy dán đầy đủ địa chỉ " +
+                                    "trang web bạn muốn lưu.",
                             retryable = false
                         )
                         return@launch
@@ -142,8 +142,8 @@ class ImportFromUrlViewModel(
                         if (novel == null) {
                             _uiState.value = UiState.Error(
                                 url = url,
-                                message = "Matched site profile (${res.source.name}) but couldn't " +
-                                        "extract this novel. Try opening it in the in-app Browser."
+                                message = "Đã khớp Hồ sơ trang (${res.source.name}) nhưng không thể " +
+                                        "trích xuất truyện này. Hãy thử mở trong Trình duyệt ứng dụng."
                             )
                             return@launch
                         }
@@ -175,9 +175,9 @@ class ImportFromUrlViewModel(
                         if (novel == null) {
                             _uiState.value = UiState.Error(
                                 url = url,
-                                message = "We found the source (${match.source.name}) but couldn't " +
-                                        "load this novel. The link may be broken, or the site " +
-                                        "may be temporarily unavailable."
+                                message = "Đã tìm thấy nguồn (${match.source.name}) nhưng không thể " +
+                                        "tải truyện này. Liên kết có thể bị hỏng hoặc trang web " +
+                                        "tạm thời không khả dụng."
                             )
                             return@launch
                         }
@@ -220,9 +220,9 @@ class ImportFromUrlViewModel(
             if (novel == null) {
                 _uiState.value = UiState.Error(
                     url = url,
-                    message = "We found the source (${source.name}) but couldn't " +
-                            "load this novel. The link may be broken, or the site " +
-                            "may be temporarily unavailable."
+                    message = "Đã tìm thấy nguồn (${source.name}) nhưng không thể " +
+                            "tải truyện này. Liên kết có thể bị hỏng hoặc trang web " +
+                            "tạm thời không khả dụng."
                 )
                 return@launch
             }
@@ -253,8 +253,8 @@ class ImportFromUrlViewModel(
         if (normalized == null || !normalized.startsWith("http")) {
             _uiState.value = UiState.Error(
                 url = url,
-                message = "That doesn't look like a web link. Paste the full " +
-                        "address of the page you want to save.",
+                message = "Liên kết không hợp lệ. Hãy dán đầy đủ địa chỉ " +
+                        "trang web bạn muốn lưu.",
                 retryable = false
             )
             return
@@ -289,8 +289,8 @@ class ImportFromUrlViewModel(
                 Logger.e("ImportFromUrl", "saveArticle failed", e)
                 _uiState.value = UiState.Error(
                     url = ready.article.url,
-                    message = "Couldn't save this page to your library. " +
-                            "Storage may be full."
+                    message = "Không thể lưu trang này vào thư viện. " +
+                            "Bộ nhớ có thể đã đầy."
                 )
             }
         }

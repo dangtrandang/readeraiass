@@ -103,7 +103,7 @@ fun PronunciationScreen(
             viewModel.exportToUri(
                 context = context,
                 uri = it,
-                title = "My Pronunciation Dictionary"
+                title = "Từ điển phát âm của tôi"
             )
         }
     }
@@ -120,10 +120,10 @@ fun PronunciationScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("Pronunciation Dictionary") },
+                title = { Text("Từ điển phát âm") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Quay lại")
                     }
                 },
                 actions = {
@@ -141,7 +141,7 @@ fun PronunciationScreen(
                     ) {
                         Icon(
                             Icons.Default.FileUpload,
-                            contentDescription = "Import dictionary"
+                            contentDescription = "Nhập từ điển"
                         )
                     }
 
@@ -156,7 +156,7 @@ fun PronunciationScreen(
                     ) {
                         Icon(
                             Icons.Default.FileDownload,
-                            contentDescription = "Export dictionary"
+                            contentDescription = "Xuất từ điển"
                         )
                     }
                 }
@@ -164,7 +164,7 @@ fun PronunciationScreen(
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Add entry")
+                Icon(Icons.Default.Add, contentDescription = "Thêm mục")
             }
         }
     ) { innerPadding ->
@@ -178,31 +178,31 @@ fun PronunciationScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "No pronunciation entries yet",
+                    text = "Chưa có mục phát âm nào",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Add words that TTS mispronounces. For example:\n" +
+                    text = "Thêm các từ mà TTS đọc sai. Ví dụ:\n" +
                             "Xiulan → shoo-lan\nQi → chee",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Leave \"Speak as\" empty to skip something instead — " +
-                            "useful for symbols like * that get read aloud by name.",
+                    text = "Để trống \"Đọc là\" để bỏ qua không đọc — " +
+                            "hữu ích cho các ký hiệu như * hay bị đọc thành chữ.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 OutlinedButton(onClick = { viewModel.addSymbolSkipPreset() }) {
-                    Text("Skip common symbols")
+                    Text("Bỏ qua ký hiệu thường gặp")
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Tap the import icon above to load a shared dictionary.",
+                    text = "Nhấn biểu tượng nhập ở trên để tải từ điển chia sẻ.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -229,7 +229,7 @@ fun PronunciationScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                     ) {
-                        Text("Skip common symbols")
+                        Text("Bỏ qua ký hiệu thường gặp")
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                 }
@@ -240,7 +240,7 @@ fun PronunciationScreen(
     // Add dialog
     if (showAddDialog) {
         PronunciationEntryDialog(
-            title = "Add Pronunciation",
+            title = "Thêm phát âm",
             initialWord = "",
             initialReplacement = "",
             onConfirm = { word, replacement ->
@@ -254,7 +254,7 @@ fun PronunciationScreen(
     // Edit dialog
     editingEntry?.let { entry ->
         PronunciationEntryDialog(
-            title = "Edit Pronunciation",
+            title = "Sửa phát âm",
             initialWord = entry.word,
             initialReplacement = entry.replacement,
             onConfirm = { word, replacement ->
@@ -281,7 +281,7 @@ fun PronunciationScreen(
         is PronunciationViewModel.ImportPreviewState.Failed -> {
             AlertDialog(
                 onDismissRequest = { viewModel.cancelImport() },
-                title = { Text("Import failed") },
+                title = { Text("Nhập thất bại") },
                 text = { Text(state.message) },
                 confirmButton = {
                     TextButton(onClick = { viewModel.cancelImport() }) {
@@ -317,7 +317,7 @@ private fun ImportPreviewDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Import Dictionary") },
+        title = { Text("Nhập từ điển") },
         text = {
             Column {
                 // Title + optional description from the file metadata.
@@ -339,12 +339,12 @@ private fun ImportPreviewDialog(
 
                 // Counts row: total entries + duplicate count.
                 Text(
-                    text = "${dict.entries.size} entries in file",
+                    text = "${dict.entries.size} mục trong tệp",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (hasDuplicates) {
                     Text(
-                        text = "${state.duplicateCount} already in your dictionary",
+                        text = "${state.duplicateCount} mục đã có trong từ điển của bạn",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.tertiary
                     )
@@ -356,13 +356,13 @@ private fun ImportPreviewDialog(
                 if (hasDuplicates) {
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "For duplicates:",
+                        text = "Với mục trùng lặp:",
                         style = MaterialTheme.typography.labelLarge
                     )
                     Spacer(Modifier.height(4.dp))
 
                     StrategyOption(
-                        label = "Skip — keep my current entries",
+                        label = "Bỏ qua — giữ mục hiện tại",
                         selected = strategy ==
                                 PronunciationIO.ConflictStrategy.SKIP_DUPLICATES,
                         onSelect = {
@@ -370,7 +370,7 @@ private fun ImportPreviewDialog(
                         }
                     )
                     StrategyOption(
-                        label = "Replace — use the imported pronunciations",
+                        label = "Thay thế — dùng phát âm vừa nhập",
                         selected = strategy ==
                                 PronunciationIO.ConflictStrategy.REPLACE,
                         onSelect = {
@@ -382,11 +382,11 @@ private fun ImportPreviewDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(strategy) }) {
-                Text("Import")
+                Text("Nhập")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Hủy") }
         }
     )
 }
@@ -441,7 +441,7 @@ private fun PronunciationEntryItem(
                 )
                 val isSkip = entry.replacement.isBlank()
                 Text(
-                    text = if (isSkip) "skipped — not spoken" else "→ ${entry.replacement}",
+                    text = if (isSkip) "bỏ qua — không đọc" else "→ ${entry.replacement}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontStyle = FontStyle.Italic,
                     color = if (isSkip) {
@@ -454,14 +454,14 @@ private fun PronunciationEntryItem(
             IconButton(onClick = onEdit) {
                 Icon(
                     Icons.Default.Edit,
-                    contentDescription = "Edit",
+                    contentDescription = "Sửa",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IconButton(onClick = { showDeleteConfirm = true }) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = "Xóa",
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -471,16 +471,16 @@ private fun PronunciationEntryItem(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Entry") },
-            text = { Text("Remove \"${entry.word}\" from the pronunciation dictionary?") },
+            title = { Text("Xóa mục") },
+            text = { Text("Xóa \"${entry.word}\" khỏi từ điển phát âm?") },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete()
                     showDeleteConfirm = false
-                }) { Text("Delete") }
+                }) { Text("Xóa") }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Hủy") }
             }
         )
     }
@@ -505,8 +505,8 @@ private fun PronunciationEntryDialog(
                 OutlinedTextField(
                     value = word,
                     onValueChange = { word = it },
-                    label = { Text("Word (as written)") },
-                    placeholder = { Text("e.g. Xiulan") },
+                    label = { Text("Từ (như văn bản)") },
+                    placeholder = { Text("VD: Xiulan") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -514,17 +514,17 @@ private fun PronunciationEntryDialog(
                 OutlinedTextField(
                     value = replacement,
                     onValueChange = { replacement = it },
-                    label = { Text("Speak as") },
-                    placeholder = { Text("e.g. shoo-lan") },
+                    label = { Text("Đọc là") },
+                    placeholder = { Text("VD: shoo-lan") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = if (replacement.isBlank() && word.isNotBlank()) {
-                        "\"$word\" will be skipped and not spoken aloud."
+                        "\"$word\" sẽ được bỏ qua và không đọc thành tiếng."
                     } else {
-                        "Leave \"Speak as\" empty to skip a symbol or word entirely."
+                        "Để trống \"Đọc là\" để bỏ qua hoàn toàn ký hiệu hoặc từ này."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -537,10 +537,10 @@ private fun PronunciationEntryDialog(
                 // Only the word is required. An empty replacement is the
                 // meaningful "skip this" case, not invalid input.
                 enabled = word.isNotBlank()
-            ) { Text("Save") }
+            ) { Text("Lưu") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Hủy") }
         }
     )
 }

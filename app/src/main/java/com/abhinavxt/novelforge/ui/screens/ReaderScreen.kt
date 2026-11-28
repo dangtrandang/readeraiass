@@ -233,11 +233,11 @@ fun ReaderScreen(
         }
 
         is ReaderUiState.Restoring -> {
-            LoadingScreen(label = "Restoring book from its file…")
+            LoadingScreen(label = "Đang khôi phục sách từ tệp…")
         }
 
         is ReaderUiState.Translating -> {
-            LoadingScreen(label = "Translating this chapter…")
+            LoadingScreen(label = "Đang dịch chương này…")
         }
 
         is ReaderUiState.NeedsBookFile -> {
@@ -256,7 +256,7 @@ fun ReaderScreen(
                         onRestoreAnyway = { viewModel.restoreAnyway() }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    TextButton(onClick = onBackClick) { Text("Back") }
+                    TextButton(onClick = onBackClick) { Text("Quay lại") }
                 }
             }
         }
@@ -410,7 +410,7 @@ fun ReaderScreen(
 }
 
 @Composable
-private fun LoadingScreen(label: String = "Loading chapter...") {
+private fun LoadingScreen(label: String = "Đang tải chương...") {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -448,7 +448,7 @@ private fun ErrorScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Failed to Load",
+                text = "Không thể tải",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.error
             )
@@ -471,7 +471,7 @@ private fun ErrorScreen(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Retry")
+                Text("Thử lại")
             }
         }
     }

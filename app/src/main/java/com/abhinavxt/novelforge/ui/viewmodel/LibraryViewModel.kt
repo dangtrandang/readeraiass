@@ -108,20 +108,20 @@ sealed interface ArchiveEvent {
 }
 
 enum class LibraryFilter(val displayName: String, val status: ReadingStatus? = null) {
-    ALL("All"),
-    DOWNLOADED("Downloaded"),
-    READING("Reading", ReadingStatus.READING),
-    PLAN_TO_READ("Plan to read", ReadingStatus.PLAN_TO_READ),
-    ON_HOLD("On hold", ReadingStatus.ON_HOLD),
-    COMPLETED("Completed", ReadingStatus.COMPLETED),
-    DROPPED("Dropped", ReadingStatus.DROPPED)
+    ALL("Tất cả"),
+    DOWNLOADED("Đã tải"),
+    READING("Đang đọc", ReadingStatus.READING),
+    PLAN_TO_READ("Dự định đọc", ReadingStatus.PLAN_TO_READ),
+    ON_HOLD("Tạm ngưng", ReadingStatus.ON_HOLD),
+    COMPLETED("Hoàn thành", ReadingStatus.COMPLETED),
+    DROPPED("Bỏ dở", ReadingStatus.DROPPED)
 }
 
 enum class LibrarySort(val displayName: String) {
-    LAST_READ("Last Read"),
-    RECENTLY_ADDED("Recently Added"),
-    TITLE("Title"),
-    CHAPTER_COUNT("Chapters")
+    LAST_READ("Đọc gần nhất"),
+    RECENTLY_ADDED("Mới thêm"),
+    TITLE("Tên truyện"),
+    CHAPTER_COUNT("Số chương")
 }
 
 class LibraryViewModel(

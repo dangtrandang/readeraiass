@@ -66,18 +66,18 @@ fun TextReplacementsSheet(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Text replacements",
+                "Thay thế chữ",
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = {
                 editing = TextReplacementEntity(id = 0, novelId = novelId, find = "", replace = "")
             }) {
-                Icon(Icons.Default.Add, contentDescription = "Add replacement")
+                Icon(Icons.Default.Add, contentDescription = "Thêm quy tắc thay thế")
             }
         }
         Text(
-            "Changes what the reader shows and what TTS reads. The book itself isn't changed.",
+            "Thay đổi chữ hiển thị khi đọc và nội dung TTS đọc thành tiếng. Văn bản gốc không bị sửa.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 24.dp)
@@ -86,7 +86,7 @@ fun TextReplacementsSheet(
 
         if (rules.isEmpty()) {
             Text(
-                "None yet. Select text while reading and choose Replace, or tap + above.",
+                "Chưa có quy tắc nào. Hãy bôi đen chữ khi đọc và chọn Thay thế, hoặc chạm nút + ở trên.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp)
@@ -94,13 +94,13 @@ fun TextReplacementsSheet(
         } else {
             LazyColumn(Modifier.padding(bottom = 24.dp)) {
                 if (bookRules.isNotEmpty()) {
-                    item { SectionLabel("This book") }
+                    item { SectionLabel("Truyện này") }
                     items(bookRules, key = { it.id }) { rule ->
                         RuleRow(rule, onClick = { editing = rule }, onDelete = { onDelete(rule.id) })
                     }
                 }
                 if (allRules.isNotEmpty()) {
-                    item { SectionLabel("All books") }
+                    item { SectionLabel("Tất cả truyện") }
                     items(allRules, key = { it.id }) { rule ->
                         RuleRow(rule, onClick = { editing = rule }, onDelete = { onDelete(rule.id) })
                     }
@@ -111,7 +111,7 @@ fun TextReplacementsSheet(
 
     editing?.let { rule ->
         TextReplacementDialog(
-            title = if (rule.id == 0L) "Add replacement" else "Edit replacement",
+            title = if (rule.id == 0L) "Thêm thay thế chữ" else "Sửa thay thế chữ",
             initialFind = rule.find,
             initialReplace = rule.replace,
             initialThisBookOnly = rule.novelId != null,
@@ -148,7 +148,7 @@ private fun RuleRow(rule: TextReplacementEntity, onClick: () -> Unit, onDelete: 
                 Text(rule.find, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val removed = rule.replace.isEmpty()
                 Text(
-                    if (removed) "removed" else "→ ${rule.replace}",
+                    if (removed) "đã ẩn" else "→ ${rule.replace}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontStyle = FontStyle.Italic,
                     color = if (removed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
@@ -157,7 +157,7 @@ private fun RuleRow(rule: TextReplacementEntity, onClick: () -> Unit, onDelete: 
                 )
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Default.Delete, contentDescription = "Xóa", tint = MaterialTheme.colorScheme.error)
             }
         }
         HorizontalDivider(Modifier.padding(horizontal = 24.dp))
@@ -189,33 +189,33 @@ fun TextReplacementDialog(
                 OutlinedTextField(
                     value = find,
                     onValueChange = { find = it },
-                    label = { Text("Find") },
+                    label = { Text("Tìm cụm từ") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = replace,
                     onValueChange = { replace = it },
-                    label = { Text("Replace with") },
+                    label = { Text("Thay bằng") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    if (replace.isBlank() && find.isNotBlank()) "\"${find.trim()}\" will be removed."
-                    else "Whole words, any case. Leave empty to remove the text.",
+                    if (replace.isBlank() && find.isNotBlank()) "Cụm từ \"${find.trim()}\" sẽ bị ẩn."
+                    else "Khớp nguyên từ, không phân biệt hoa/thường. Để trống nếu muốn xóa.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                ScopeOption("This book", selected = thisBookOnly) { thisBookOnly = true }
-                ScopeOption("All books", selected = !thisBookOnly) { thisBookOnly = false }
+                ScopeOption("Chỉ truyện này", selected = thisBookOnly) { thisBookOnly = true }
+                ScopeOption("Tất cả truyện", selected = !thisBookOnly) { thisBookOnly = false }
             }
         },
         confirmButton = {
             TextButton(
                 onClick = { onSave(find, replace, thisBookOnly) },
                 enabled = find.isNotBlank()
-            ) { Text("Save") }
+            ) { Text("Lưu") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Hủy") }
         }
     )
 }

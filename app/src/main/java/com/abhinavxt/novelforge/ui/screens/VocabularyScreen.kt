@@ -68,15 +68,15 @@ fun VocabularyScreen(repository: NovelRepository, onBackClick: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (queue != null) "Review" else "Vocabulary") },
+                title = { Text(if (queue != null) "Ôn tập" else "Từ vựng") },
                 navigationIcon = {
                     IconButton(onClick = { if (queue != null) queue = null else onBackClick() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                     }
                 },
                 actions = {
                     if (queue == null && due.isNotEmpty()) {
-                        TextButton(onClick = { queue = due.map { it.id } }) { Text("Review (${due.size})") }
+                        TextButton(onClick = { queue = due.map { it.id } }) { Text("Ôn tập (${due.size})") }
                     }
                 }
             )
@@ -103,7 +103,7 @@ fun VocabularyScreen(repository: NovelRepository, onBackClick: () -> Unit) {
             )
             list.isEmpty() -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 Text(
-                    "No words yet. Select a word while reading, tap Define, then Save word.",
+                    "Chưa có từ vựng nào. Chọn một từ khi đọc, nhấn Tra nghĩa, rồi chọn Lưu từ.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(32.dp)
@@ -118,7 +118,7 @@ fun VocabularyScreen(repository: NovelRepository, onBackClick: () -> Unit) {
                     WordCard(word, onDelete = {
                         scope.launch {
                             repository.deleteWord(word.id)
-                            val undo = snackbar.showSnackbar("Removed “${word.word}”", actionLabel = "Undo")
+                            val undo = snackbar.showSnackbar("Đã xóa “${word.word}”", actionLabel = "Hoàn tác")
                             if (undo == SnackbarResult.ActionPerformed) repository.insertVocabularyForRestore(listOf(word))
                         }
                     })
@@ -142,7 +142,7 @@ private fun WordCard(word: VocabularyEntity, onDelete: () -> Unit) {
                 Source(word)
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Remove ${word.word}")
+                Icon(Icons.Default.Delete, contentDescription = "Xóa ${word.word}")
             }
         }
     }
@@ -185,18 +185,18 @@ private fun ReviewPane(
         verticalArrangement = Arrangement.Center
     ) {
         if (card == null) {
-            Text("All caught up", style = MaterialTheme.typography.headlineSmall)
+            Text("Đã ôn xong hết", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Words you knew come back in a few days; the gap grows each time you know them.",
+                "Các từ bạn đã thuộc sẽ lặp lại sau vài ngày; khoảng cách sẽ tăng dần mỗi lần bạn nhớ đúng.",
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(24.dp))
-            Button(onClick = onDone) { Text("Back to the list") }
+            Button(onClick = onDone) { Text("Quay lại danh sách") }
             return@Column
         }
-        Text("$left left", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Còn $left từ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(24.dp))
         Text(card.word, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         card.sentence?.let {
@@ -205,15 +205,15 @@ private fun ReviewPane(
         }
         Spacer(Modifier.height(24.dp))
         if (!revealed) {
-            Button(onClick = { revealed = true }) { Text("Show meaning") }
+            Button(onClick = { revealed = true }) { Text("Hiện nghĩa") }
         } else {
             Text(card.definition, textAlign = TextAlign.Center)
             Source(card)
             Spacer(Modifier.height(24.dp))
             Row {
-                OutlinedButton(onClick = { onAnswer(card, false) }) { Text("Again") }
+                OutlinedButton(onClick = { onAnswer(card, false) }) { Text("Học lại") }
                 Spacer(Modifier.width(16.dp))
-                Button(onClick = { onAnswer(card, true) }) { Text("Got it") }
+                Button(onClick = { onAnswer(card, true) }) { Text("Đã thuộc") }
             }
         }
     }

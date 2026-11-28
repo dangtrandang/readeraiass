@@ -421,7 +421,7 @@ internal fun ReaderContent(
     // Show snackbar when a bookmark is saved
     LaunchedEffect(bookmarkSaved) {
         if (bookmarkSaved) {
-            snackbarHostState.showSnackbar("Bookmark saved!")
+            snackbarHostState.showSnackbar("Đã lưu đánh dấu!")
             onBookmarkSavedShown()
         }
     }
@@ -429,7 +429,7 @@ internal fun ReaderContent(
     // Show snackbar when a highlight is saved
     LaunchedEffect(highlightSaved) {
         if (highlightSaved) {
-            snackbarHostState.showSnackbar("Highlight saved!")
+            snackbarHostState.showSnackbar("Đã lưu ghi chú đoạn!")
             onHighlightSavedShown()
         }
     }
@@ -1141,7 +1141,7 @@ internal fun ReaderContent(
                         .padding(top = 2.dp)
                 ) {
                     Text(
-                        text = "tap to show bars",
+                        text = "chạm để hiện thanh công cụ",
                         color = colors.text.copy(alpha = 0.5f),
                         fontSize = 10.sp,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -1204,7 +1204,7 @@ internal fun ReaderContent(
                 onSavePronunciation(word, replacement)
                 pronunciationWord = null
                 snackbarScope.launch {
-                    snackbarHostState.showSnackbar("Added to pronunciation dictionary")
+                    snackbarHostState.showSnackbar("Đã thêm vào từ điển phát âm")
                 }
             },
             onDismiss = { pronunciationWord = null }
@@ -1215,7 +1215,7 @@ internal fun ReaderContent(
     replaceWord?.let { selected ->
         val existing = TextReplacementManager.ruleShowing(replacementRules, selected)
         TextReplacementDialog(
-            title = if (existing != null) "Edit replacement" else "Replace",
+            title = if (existing != null) "Sửa thay thế chữ" else "Thay thế chữ",
             initialFind = existing?.find ?: selected,
             initialReplace = existing?.replace.orEmpty(),
             initialThisBookOnly = existing == null || existing.novelId != null,
@@ -1431,20 +1431,20 @@ private class ReaderTextToolbar(
         val callback = object : ActionMode.Callback2() {
             override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
                 if (onCopyRequested != null) {
-                    menu.add(0, MENU_COPY, 0, "Copy")
+                    menu.add(0, MENU_COPY, 0, "Chép")
                 }
-                menu.add(0, MENU_DEFINE, 1, "Define")
+                menu.add(0, MENU_DEFINE, 1, "Tra nghĩa")
                 if (onPronounceRequested != null) {
-                    menu.add(0, MENU_PRONOUNCE, 2, "Pronounce")
+                    menu.add(0, MENU_PRONOUNCE, 2, "Phát âm")
                 }
                 if (onHighlightRequested != null) {
-                    menu.add(0, MENU_HIGHLIGHT, 3, "Highlight")
+                    menu.add(0, MENU_HIGHLIGHT, 3, "Tô sáng")
                 }
                 if (onBookmarkRequested != null) {
-                    menu.add(0, MENU_BOOKMARK, 4, "Bookmark")
+                    menu.add(0, MENU_BOOKMARK, 4, "Đánh dấu")
                 }
                 if (onReplaceRequested != null) {
-                    menu.add(0, MENU_REPLACE, 5, "Replace")
+                    menu.add(0, MENU_REPLACE, 5, "Thay thế")
                 }
                 return true
             }
@@ -1558,13 +1558,13 @@ private fun AddPronunciationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Pronunciation") },
+        title = { Text("Thêm cách phát âm") },
         text = {
             Column {
                 OutlinedTextField(
                     value = word,
                     onValueChange = { word = it },
-                    label = { Text("Word (as written)") },
+                    label = { Text("Từ gốc (như trong truyện)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1572,8 +1572,8 @@ private fun AddPronunciationDialog(
                 OutlinedTextField(
                     value = replacement,
                     onValueChange = { replacement = it },
-                    label = { Text("Speak as") },
-                    placeholder = { Text("e.g. shoo-lan") },
+                    label = { Text("Đọc thành") },
+                    placeholder = { Text("VD: thụ lan") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1583,10 +1583,10 @@ private fun AddPronunciationDialog(
             TextButton(
                 onClick = { onSave(word, replacement) },
                 enabled = word.isNotBlank() && replacement.isNotBlank()
-            ) { Text("Save") }
+            ) { Text("Lưu") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Hủy") }
         }
     )
 }
@@ -1597,18 +1597,18 @@ private fun CodexCard(entry: CodexNameEntity, onOpenCodex: ((String) -> Unit)?) 
     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "In this book · " + NameExtractor.classify(entry.name, entry.speechHits).label,
+                text = "Trong truyện này · " + NameExtractor.classify(entry.name, entry.speechHits).label,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(entry.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
-                text = "First appears in chapter ${entry.firstChapterNumber}",
+                text = "Xuất hiện lần đầu ở chương ${entry.firstChapterNumber}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (onOpenCodex != null) {
-                TextButton(onClick = { onOpenCodex(entry.name) }, contentPadding = PaddingValues(0.dp)) { Text("Open in codex") }
+                TextButton(onClick = { onOpenCodex(entry.name) }, contentPadding = PaddingValues(0.dp)) { Text("Mở trong từ điển truyện") }
             }
         }
     }
@@ -1663,7 +1663,7 @@ private fun DictionaryBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "No definition found for this word.",
+                        text = "Không tìm thấy nghĩa cho từ này.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1671,7 +1671,7 @@ private fun DictionaryBottomSheet(
 
                 is DictionaryState.Error -> {
                     Text(
-                        text = "Dictionary Error",
+                        text = "Lỗi từ điển",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error
@@ -1717,7 +1717,7 @@ private fun DictionaryBottomSheet(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(if (wordSaved) "Saved to vocabulary" else "Save word")
+                        Text(if (wordSaved) "Đã lưu vào từ vựng" else "Lưu từ")
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -1810,7 +1810,7 @@ private fun StitchChapterDivider(
         HorizontalDivider(color = colors.secondaryText.copy(alpha = 0.3f))
         Spacer(modifier = Modifier.height(20.dp))
         Text(
-            text = "Chapter $number",
+            text = "Chương $number",
             color = colors.secondaryText,
             fontSize = 12.sp
         )

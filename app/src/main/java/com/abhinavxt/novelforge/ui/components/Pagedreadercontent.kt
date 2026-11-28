@@ -189,7 +189,7 @@ fun PagedReaderContent(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "No content to display",
+                text = "Không có nội dung để hiển thị",
                 color = colors.secondaryText,
                 fontSize = 14.sp
             )

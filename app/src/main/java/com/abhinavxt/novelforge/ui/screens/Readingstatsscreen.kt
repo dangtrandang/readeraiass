@@ -134,13 +134,13 @@ fun ReadingStatsScreen(
             StatsShareExporter.share(
                 context = context,
                 file = file,
-                shareText = "${formatNumber(state.totalWordsRead)} words read " +
-                        "on NovelForge 📖"
+                shareText = "Đã đọc ${formatNumber(state.totalWordsRead)} từ " +
+                        "trên NovelForge 📖"
             )
         } else {
             Toast.makeText(
                 context,
-                "Couldn't create share image — try again",
+                "Không thể tạo ảnh chia sẻ — hãy thử lại",
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -163,12 +163,12 @@ fun ReadingStatsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Reading Stats") },
+                title = { Text("Thống kê đọc") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Quay lại"
                         )
                     }
                 },
@@ -176,7 +176,7 @@ fun ReadingStatsScreen(
                     IconButton(onClick = onHistoryClick) {
                         Icon(
                             Icons.Default.History,
-                            contentDescription = "Reading history"
+                            contentDescription = "Lịch sử đọc"
                         )
                     }
                     // Share icon — only enabled once stats have loaded and the user
@@ -189,7 +189,7 @@ fun ReadingStatsScreen(
                     ) {
                         Icon(
                             Icons.Default.Share,
-                            contentDescription = "Share reading stats"
+                            contentDescription = "Chia sẻ thống kê đọc"
                         )
                     }
                 }
@@ -227,7 +227,7 @@ fun ReadingStatsScreen(
                 }
 
                 // 2. Today's progress
-                SectionLabel("Today")
+                SectionLabel("Hôm nay")
                 TodayRow(state)
                 if (goalMinutes > 0) {
                     com.abhinavxt.novelforge.ui.components.DailyGoalBar(
@@ -237,42 +237,42 @@ fun ReadingStatsScreen(
                 }
                 if (themePrefs != null) {
                     TextButton(onClick = { showGoalDialog = true }) {
-                        Text(if (goalMinutes > 0) "Change daily goal" else "Set a daily goal")
+                        Text(if (goalMinutes > 0) "Đổi mục tiêu hằng ngày" else "Đặt mục tiêu hằng ngày")
                     }
                 }
 
                 // 3. Reading heatmap (last 12 weeks)
                 if (state.heatmapData.isNotEmpty()) {
-                    SectionLabel("Activity")
+                    SectionLabel("Hoạt động")
                     ReadingHeatmap(state.heatmapData)
                 }
 
                 // 4. Personal records
-                SectionLabel("Personal Records")
+                SectionLabel("Kỷ lục cá nhân")
                 PersonalRecords(state)
 
                 // 5. Recent activity feed
                 if (state.recentSessions.isNotEmpty()) {
-                    SectionLabel("Recent Sessions")
+                    SectionLabel("Phiên đọc gần đây")
                     ActivityFeed(state.recentSessions.take(8))
                 }
 
                 // 6. Achievements
-                SectionLabel("Achievements")
+                SectionLabel("Thành tích")
                 AchievementsGrid(state.achievements)
 
                 // 7. Daily chart
                 if (state.dailyReadingTime.isNotEmpty()) {
-                    SectionLabel("Reading Time (14 days)")
-                    DailyChart(state.dailyReadingTime, "min")
+                    SectionLabel("Thời gian đọc (14 ngày)")
+                    DailyChart(state.dailyReadingTime, "phút")
                 }
 
                 // 8. Speed gauge
-                SectionLabel("Reading Speed")
+                SectionLabel("Tốc độ đọc")
                 SpeedCard(state.userWPM)
 
                 // 9. All-time totals
-                SectionLabel("All Time")
+                SectionLabel("Toàn thời gian")
                 AllTimeGrid(state)
             }
         }
@@ -312,11 +312,11 @@ private fun WeeklyHero(state: StatsUiState) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("This Week", style = MaterialTheme.typography.titleMedium,
+                    Text("Tuần này", style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold)
                     // Days active indicator
                     Text(
-                        "${state.thisWeekDaysActive}/7 days",
+                        "${state.thisWeekDaysActive}/7 ngày",
                         style = MaterialTheme.typography.labelMedium,
                         color = primary
                     )
@@ -329,9 +329,9 @@ private fun WeeklyHero(state: StatsUiState) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    WeekStat("Words", formatNumber(state.thisWeekWords), state.thisWeekWords, state.lastWeekWords)
-                    WeekStat("Time", formatTime(state.thisWeekTimeMs), state.thisWeekTimeMs.toInt(), state.lastWeekTimeMs.toInt())
-                    WeekStat("Chapters", state.thisWeekChapters.toString(), state.thisWeekChapters, state.lastWeekChapters)
+                    WeekStat("Từ", formatNumber(state.thisWeekWords), state.thisWeekWords, state.lastWeekWords)
+                    WeekStat("Thời gian", formatTime(state.thisWeekTimeMs), state.thisWeekTimeMs.toInt(), state.lastWeekTimeMs.toInt())
+                    WeekStat("Chương", state.thisWeekChapters.toString(), state.thisWeekChapters, state.lastWeekChapters)
                 }
             }
         }
@@ -375,10 +375,10 @@ private fun WeekStat(label: String, value: String, current: Int, previous: Int) 
 @Composable
 private fun TodayRow(state: StatsUiState) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatPill(Icons.Default.MenuBook, formatNumber(state.todayWords), "words", Modifier.weight(1f))
-        StatPill(Icons.Default.Timer, formatTime(state.todayTimeMs), "reading", Modifier.weight(1f))
+        StatPill(Icons.Default.MenuBook, formatNumber(state.todayWords), "từ", Modifier.weight(1f))
+        StatPill(Icons.Default.Timer, formatTime(state.todayTimeMs), "đọc", Modifier.weight(1f))
         StatPill(Icons.Default.Speed, state.todayChapters.toString(),
-            if (state.todayChapters == 1) "chapter" else "chapters", Modifier.weight(1f))
+            "chương", Modifier.weight(1f))
     }
 }
 
@@ -412,17 +412,17 @@ private fun ReadingHeatmap(data: List<Int>) {
             // Legend
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("12 weeks", style = MaterialTheme.typography.labelSmall,
+                Text("12 tuần", style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline)
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Less", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp,
+                    Text("Ít", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp,
                         color = MaterialTheme.colorScheme.outline)
                     listOf(0f, 0.25f, 0.5f, 0.75f, 1f).forEach { level ->
                         Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp))
                             .background(if (level == 0f) empty else primary.copy(alpha = 0.2f + level * 0.8f)))
                     }
-                    Text("More", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp,
+                    Text("Nhiều", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp,
                         color = MaterialTheme.colorScheme.outline)
                 }
             }
@@ -459,16 +459,16 @@ private fun ReadingHeatmap(data: List<Int>) {
 @Composable
 private fun PersonalRecords(state: StatsUiState) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PRCard("Best Day", formatNumber(state.bestDayWords) + " words",
+        PRCard("Ngày đọc nhiều nhất", formatNumber(state.bestDayWords) + " từ",
             state.bestDayDate, Modifier.weight(1f))
-        PRCard("Longest Session", formatTime(state.longestSessionMs),
-            "${formatNumber(state.mostWordsInSession)} words", Modifier.weight(1f))
+        PRCard("Phiên dài nhất", formatTime(state.longestSessionMs),
+            "${formatNumber(state.mostWordsInSession)} từ", Modifier.weight(1f))
     }
     Spacer(Modifier.height(2.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PRCard("Best Streak", dayCount(state.longestStreak),
-            "Current: ${state.currentStreak}", Modifier.weight(1f))
-        PRCard("Novels Read", "${state.distinctNovelsRead}",
+        PRCard("Chuỗi dài nhất", dayCount(state.longestStreak),
+            "Hiện tại: ${state.currentStreak}", Modifier.weight(1f))
+        PRCard("Truyện đã đọc", "${state.distinctNovelsRead}",
             booksWorth(state.booksEquivalent), Modifier.weight(1f))
     }
 }
@@ -539,7 +539,7 @@ private fun ActivityItem(session: ReadingSession) {
         Column(horizontalAlignment = Alignment.End) {
             Text(formatTime(session.readingTimeMs),
                 style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
-            Text("${formatNumber(session.wordsRead)}w · ${session.wpm} wpm",
+            Text("${formatNumber(session.wordsRead)} từ · ${session.wpm} từ/phút",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
         }
@@ -561,7 +561,7 @@ private fun AchievementsGrid(achievements: List<Achievement>) {
         color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(16.dp)) {
             // Earned count
-            Text("${earned.size}/${achievements.size} earned",
+            Text("Đã đạt ${earned.size}/${achievements.size}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline)
             Spacer(Modifier.height(12.dp))
@@ -577,7 +577,7 @@ private fun AchievementsGrid(achievements: List<Achievement>) {
 
             // In-progress badges
             if (inProgress.isNotEmpty()) {
-                Text("In Progress", style = MaterialTheme.typography.labelSmall,
+                Text("Đang thực hiện", style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline)
                 Spacer(Modifier.height(8.dp))
                 inProgress.forEach { badge ->
@@ -706,7 +706,7 @@ private fun SpeedCard(wpm: Int) {
                     modifier = Modifier.padding(top = 16.dp)) {
                     Text("$wpm", style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold, color = arcColor)
-                    Text("WPM", style = MaterialTheme.typography.labelSmall,
+                    Text("từ/phút", style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -714,7 +714,7 @@ private fun SpeedCard(wpm: Int) {
                 fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(2.dp))
             Row(Modifier.fillMaxWidth(0.7f), horizontalArrangement = Arrangement.SpaceBetween) {
-                listOf("Slow", "Average", "Fast").forEach {
+                listOf("Chậm", "Trung bình", "Nhanh").forEach {
                     Text(it, style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline)
                 }
@@ -730,16 +730,16 @@ private fun SpeedCard(wpm: Int) {
 @Composable
 private fun AllTimeGrid(state: StatsUiState) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        AllTimeCard(formatNumber(state.totalWordsRead), "Total Words",
-            "~${String.format("%.1f", state.booksEquivalent)} books", Modifier.weight(1f))
-        AllTimeCard(formatTime(state.totalReadingTimeMs), "Total Time",
-            "${state.totalChapters} chapters", Modifier.weight(1f))
+        AllTimeCard(formatNumber(state.totalWordsRead), "Tổng số từ",
+            "~${String.format("%.1f", state.booksEquivalent)} cuốn sách", Modifier.weight(1f))
+        AllTimeCard(formatTime(state.totalReadingTimeMs), "Tổng thời gian",
+            "${state.totalChapters} chương", Modifier.weight(1f))
     }
     Spacer(Modifier.height(2.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        AllTimeCard(formatTime(state.avgChapterTimeMs), "Avg/Chapter",
-            "reading time", Modifier.weight(1f))
-        AllTimeCard("${state.userWPM}", "Words/min",
+        AllTimeCard(formatTime(state.avgChapterTimeMs), "TB/Chương",
+            "thời gian đọc", Modifier.weight(1f))
+        AllTimeCard("${state.userWPM}", "Từ/phút",
             getSpeedLabel(state.userWPM), Modifier.weight(1f))
     }
 }
@@ -769,10 +769,10 @@ private fun EmptyState(modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally) {
         Text("📖", fontSize = 48.sp)
         Spacer(Modifier.height(12.dp))
-        Text("No reading data yet", style = MaterialTheme.typography.titleMedium,
+        Text("Chưa có dữ liệu đọc", style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
-        Text("Start reading to see your stats here.\nTime and words are tracked each chapter.",
+        Text("Bắt đầu đọc để xem thống kê tại đây.\nThời gian và số từ được ghi nhận theo từng chương.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
@@ -784,11 +784,11 @@ private fun SectionLabel(text: String) {
 }
 
 private fun getSpeedLabel(wpm: Int): String = when {
-    wpm < 150 -> "Careful reader"
-    wpm < 250 -> "Steady reader"
-    wpm < 350 -> "Brisk reader"
-    wpm < 450 -> "Speed reader"
-    else -> "Lightning reader"
+    wpm < 150 -> "Đọc cẩn thận"
+    wpm < 250 -> "Đọc ổn định"
+    wpm < 350 -> "Đọc khá nhanh"
+    wpm < 450 -> "Đọc nhanh"
+    else -> "Đọc siêu tốc"
 }
 
 private fun formatNumber(n: Int): String = when {

@@ -64,7 +64,7 @@ internal fun ChapterEndNavigation(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "— End of ${chapter.chapterTitle} —",
+            text = "— Hết ${chapter.chapterTitle} —",
             color = colors.secondaryText,
             fontSize = 14.sp,
             textAlign = TextAlign.Center
@@ -74,7 +74,7 @@ internal fun ChapterEndNavigation(
 
         if (chapter.totalChapters > 0) {
             Text(
-                text = "Chapter ${chapter.chapterNumber} of ${chapter.totalChapters}",
+                text = "Chương ${chapter.chapterNumber} / ${chapter.totalChapters}",
                 color = colors.secondaryText,
                 fontSize = 12.sp
             )
@@ -100,7 +100,7 @@ internal fun ChapterEndNavigation(
                     contentDescription = null,
                     modifier = Modifier.padding(end = 4.dp)
                 )
-                Text("Previous")
+                Text("Chương trước")
             }
 
             Button(
@@ -112,7 +112,7 @@ internal fun ChapterEndNavigation(
                     disabledContentColor = colors.secondaryText.copy(alpha = 0.5f)
                 )
             ) {
-                Text("Next Chapter")
+                Text("Chương sau")
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
@@ -124,7 +124,7 @@ internal fun ChapterEndNavigation(
         if (canGoNext && chapter.nextChapter != null) {
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Up next: ${chapter.nextChapter.title}",
+                text = "Tiếp theo: ${chapter.nextChapter.title}",
                 color = colors.secondaryText,
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center,
@@ -137,7 +137,7 @@ internal fun ChapterEndNavigation(
         if (chapter.isLastChapter && chapter.totalChapters > 0 && !canGoNext) {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "🎉 You've reached the latest chapter!",
+                text = "🎉 Bạn đã đọc đến chương mới nhất!",
                 color = colors.text,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
@@ -178,7 +178,7 @@ internal fun ReaderTopBar(
         IconButton(onClick = onBackClick) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = "Close reader",
+                contentDescription = "Đóng trình đọc",
                 tint = contentColor
             )
         }
@@ -209,10 +209,10 @@ internal fun ReaderTopBar(
                         color = contentColor.copy(alpha = 0.7f)
                     )
                 }
-                // Reading time estimate — shows "~12 min" based on user's WPM
+                // Reading time estimate — shows "~12 phút" based on user's WPM
                 if (estimatedMinutesLeft != null) {
                     Text(
-                        text = " • ~${estimatedMinutesLeft} min",
+                        text = " • ~${estimatedMinutesLeft} phút",
                         fontSize = 11.sp,
                         color = contentColor.copy(alpha = 0.5f)
                     )
@@ -224,7 +224,7 @@ internal fun ReaderTopBar(
             IconButton(onClick = onContentsClick) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.List,
-                    contentDescription = "Contents",
+                    contentDescription = "Mục lục",
                     tint = contentColor
                 )
             }
@@ -234,7 +234,7 @@ internal fun ReaderTopBar(
         IconButton(onClick = onFindClick) {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = "Find in chapter",
+                contentDescription = "Tìm trong chương",
                 tint = contentColor
             )
         }
@@ -244,7 +244,7 @@ internal fun ReaderTopBar(
         IconButton(onClick = onTTSClick) {
             Icon(
                 imageVector = Icons.Default.Headphones,
-                contentDescription = "Listen (TTS)",
+                contentDescription = "Nghe đọc (TTS)",
                 tint = if (ttsState == TTSState.PLAYING)
                     MaterialTheme.colorScheme.primary
                 else
@@ -284,7 +284,7 @@ internal fun ReaderBottomBar(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Previous chapter",
+                contentDescription = "Chương trước",
                 tint = if (canGoPrevious) contentColor else contentColor.copy(alpha = 0.3f)
             )
         }
@@ -297,7 +297,7 @@ internal fun ReaderBottomBar(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Remove,
-                    contentDescription = "Decrease font size",
+                    contentDescription = "Giảm cỡ chữ",
                     tint = contentColor
                 )
             }
@@ -316,7 +316,7 @@ internal fun ReaderBottomBar(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Add,
-                    contentDescription = "Increase font size",
+                    contentDescription = "Tăng cỡ chữ",
                     tint = contentColor
                 )
             }
@@ -326,7 +326,7 @@ internal fun ReaderBottomBar(
         IconButton(onClick = onOpenAppearance) {
             Icon(
                 imageVector = Icons.Filled.Palette,
-                contentDescription = "Theme & font settings",
+                contentDescription = "Giao diện & phông chữ",
                 tint = contentColor
             )
         }
@@ -335,7 +335,7 @@ internal fun ReaderBottomBar(
         IconButton(onClick = onToggleFullscreen) {
             Icon(
                 imageVector = Icons.Filled.Fullscreen,
-                contentDescription = "Enter fullscreen",
+                contentDescription = "Chế độ toàn màn hình",
                 tint = contentColor
             )
         }
@@ -347,7 +347,7 @@ internal fun ReaderBottomBar(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "Next chapter",
+                contentDescription = "Chương sau",
                 tint = if (canGoNext) contentColor else contentColor.copy(alpha = 0.3f)
             )
         }

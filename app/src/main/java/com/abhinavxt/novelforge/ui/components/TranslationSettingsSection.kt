@@ -86,8 +86,8 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                     Text(engine.label, style = MaterialTheme.typography.bodyLarge)
                     Text(
                         when (engine) {
-                            TranslationEngine.AI -> "Best quality, learns names as it goes. Chapter text is sent to the provider you pick, who charges you per use."
-                            TranslationEngine.ON_DEVICE -> "Free and private: about 30 MB per language, downloaded once. Rougher on fiction, and it can't polish English that's already English, only apply the glossary."
+                            TranslationEngine.AI -> "Chất lượng tốt nhất, tự học tên riêng khi dịch. Nội dung chương được gửi tới nhà cung cấp bạn chọn và tính phí theo lượt dùng."
+                            TranslationEngine.ON_DEVICE -> "Miễn phí và riêng tư: khoảng 30 MB mỗi ngôn ngữ, tải một lần. Kém mượt hơn với truyện và chỉ áp dụng thuật ngữ, không trau chuốt văn phong."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -97,13 +97,13 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
         }
 
         if (config.engine == TranslationEngine.AI) {
-            Picker("Provider", config.provider.label, AiProvider.entries.map { it to it.label }) { settings.setProvider(it) }
+            Picker("Nhà cung cấp", config.provider.label, AiProvider.entries.map { it to it.label }) { settings.setProvider(it) }
 
             var key by remember(config.provider) { mutableStateOf(config.apiKey) }
             OutlinedTextField(
                 value = key,
                 onValueChange = { key = it; settings.setApiKey(it) },
-                label = { Text(if (config.provider == AiProvider.CUSTOM) "API key (if it needs one)" else "API key") },
+                label = { Text(if (config.provider == AiProvider.CUSTOM) "API key (nếu cần)" else "API key") },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -115,9 +115,9 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it; settings.setCustomUrl(it) },
-                    label = { Text("Address") },
+                    label = { Text("Địa chỉ") },
                     placeholder = { Text("https://example.com/v1") },
-                    supportingText = { Text("An OpenAI-compatible endpoint, over https.") },
+                    supportingText = { Text("Endpoint tương thích OpenAI qua https.") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     modifier = Modifier.fillMaxWidth()
@@ -132,7 +132,7 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                 value = model,
                 onValueChange = { model = it; settings.setModel(it) },
                 label = { Text("Model") },
-                placeholder = { Text(if (config.provider == AiProvider.CLAUDE) "claude-opus-5-5" else "Tap Load Models or enter model ID") },
+                placeholder = { Text(if (config.provider == AiProvider.CLAUDE) "claude-opus-5-5" else "Nhấn Tải model hoặc nhập ID model") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -152,11 +152,11 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                             res.onSuccess { list ->
                                 availableModels = list
                                 statusIsError = false
-                                statusText = "Loaded ${list.size} models from ${config.provider.label}."
+                                statusText = "Đã tải ${list.size} model từ ${config.provider.label}."
                                 if (list.isNotEmpty()) showModelDialog = true
                             }.onFailure { err ->
                                 statusIsError = true
-                                statusText = "Load models failed: ${err.message}"
+                                statusText = "Tải model thất bại: ${err.message}"
                             }
                         }
                     },
@@ -171,7 +171,7 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                     }
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        if (availableModels.isEmpty()) "Load Models" else "Reload (${availableModels.size})",
+                        if (availableModels.isEmpty()) "Tải model" else "Tải lại (${availableModels.size})",
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1
                     )
@@ -186,10 +186,10 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                             testingApi = false
                             res.onSuccess { ms ->
                                 statusIsError = false
-                                statusText = "Connected to ${config.model} (${ms} ms)"
+                                statusText = "Đã kết nối tới ${config.model} (${ms} ms)"
                             }.onFailure { err ->
                                 statusIsError = true
-                                statusText = "Test failed: ${err.message}"
+                                statusText = "Kiểm tra thất bại: ${err.message}"
                             }
                         }
                     },
@@ -207,7 +207,7 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                         Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
                     }
                     Spacer(Modifier.width(6.dp))
-                    Text("Test API", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Text("Kiểm tra API", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
             }
 
@@ -216,7 +216,7 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                     onClick = { showModelDialog = true },
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                 ) {
-                    Text("Pick from ${availableModels.size} loaded models…")
+                    Text("Chọn từ ${availableModels.size} model đã tải…")
                 }
             }
 
@@ -229,7 +229,7 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
             }
 
             Text(
-                "The key stays on this phone and is left out of backups.",
+                "API key chỉ lưu trên thiết bị này và không nằm trong bản sao lưu.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -242,8 +242,8 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
             OutlinedTextField(
                 value = sysPrompt,
                 onValueChange = { sysPrompt = it; settings.setCustomSystemPrompt(it) },
-                label = { Text("Global System Prompt (optional)") },
-                placeholder = { Text("Style, tone, pronoun rules applied to all books…") },
+                label = { Text("Lệnh hệ thống chung (System Prompt) (tùy chọn)") },
+                placeholder = { Text("Văn phong, giọng điệu, quy tắc xưng hô áp dụng cho mọi truyện…") },
                 minLines = 2,
                 maxLines = 5,
                 modifier = Modifier.fillMaxWidth()
@@ -256,7 +256,7 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                     },
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                 ) {
-                    Text("Preset: Truyện Việt")
+                    Text("Mẫu: Truyện Việt")
                 }
                 if (sysPrompt.isNotBlank()) {
                     TextButton(
@@ -266,13 +266,13 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                         },
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                     ) {
-                        Text("Clear")
+                        Text("Xóa")
                     }
                 }
             }
         }
 
-        Picker("Translate into", config.targetLanguageName, languages) { settings.setTargetLanguage(it) }
+        Picker("Dịch sang", config.targetLanguageName, languages) { settings.setTargetLanguage(it) }
     }
 
     if (showModelDialog) {
@@ -283,13 +283,13 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
         }
         AlertDialog(
             onDismissRequest = { showModelDialog = false },
-            title = { Text("Select Model (${config.provider.label})") },
+            title = { Text("Chọn Model (${config.provider.label})") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = filter,
                         onValueChange = { filter = it },
-                        placeholder = { Text("Search models…") },
+                        placeholder = { Text("Tìm model…") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -314,7 +314,7 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showModelDialog = false }) { Text("Close") }
+                TextButton(onClick = { showModelDialog = false }) { Text("Đóng") }
             }
         )
     }

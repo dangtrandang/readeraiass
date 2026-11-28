@@ -58,9 +58,9 @@ fun RecapSheet(
         ) {
             Text(
                 when {
-                    recap == null -> "The story so far"
-                    title.isBlank() -> "Previously"
-                    else -> "Previously in $title"
+                    recap == null -> "Tóm tắt đến hiện tại"
+                    title.isBlank() -> "Ở các chương trước"
+                    else -> "Ở các chương trước · $title"
                 },
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
@@ -70,20 +70,20 @@ fun RecapSheet(
             }
             if (recap != null) {
                 Text(
-                    "Last read ${recap.daysAway} days ago · chapter ${recap.chapterNumber}",
+                    "Đọc lần cuối ${recap.daysAway} ngày trước · chương ${recap.chapterNumber}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 recap.stoppedAt?.let {
-                    Section("Where you stopped")
+                    Section("Đoạn bạn đã dừng")
                     Text("“$it”", fontStyle = FontStyle.Italic)
                 }
                 if (recap.characters.isNotEmpty()) {
-                    Section("Who's been around")
+                    Section("Nhân vật đã xuất hiện")
                     Text(recap.characters.joinToString(" · "))
                 }
                 if (recap.highlights.isNotEmpty()) {
-                    Section("Your highlights")
+                    Section("Ghi chú đoạn của bạn")
                     recap.highlights.forEach {
                         Text("“$it”", fontStyle = FontStyle.Italic, modifier = Modifier.padding(bottom = 6.dp))
                     }
@@ -92,7 +92,7 @@ fun RecapSheet(
             if (assistant != null) StorySoFar(assistant, novelId, position)
             Spacer(Modifier.height(24.dp))
             Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                Text(if (recap == null) "Close" else "Continue reading")
+                Text(if (recap == null) "Đóng" else "Tiếp tục đọc")
             }
         }
     }
@@ -125,15 +125,15 @@ private fun StorySoFar(
     Spacer(Modifier.height(20.dp))
     val shown = reply
     if (shown == null) {
-        OutlinedButton(onClick = ::run, modifier = Modifier.fillMaxWidth()) { Text("The story so far") }
+        OutlinedButton(onClick = ::run, modifier = Modifier.fillMaxWidth()) { Text("Tóm tắt cốt truyện đến hiện tại") }
     } else {
-        Text("The story so far", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text("Tóm tắt cốt truyện đến hiện tại", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(6.dp))
         AiReplyView(shown, onRetry = ::run)
     }
 }
 
-private const val NO_TEXT = "None of the chapters you've read are saved on this device, so there's nothing to summarise."
+private const val NO_TEXT = "Chưa có chương nào bạn đã đọc được lưu trên thiết bị nên chưa thể tóm tắt."
 
 /** What an AI helper's panel shows. */
 sealed interface AiReply {
@@ -144,7 +144,7 @@ sealed interface AiReply {
 
 fun AssistantResult.toReply(noText: String): AiReply = when (this) {
     is AssistantResult.Success -> AiReply.Answer(text)
-    AssistantResult.NotConfigured -> AiReply.Problem("Set up an AI engine in Settings → Translation first.")
+    AssistantResult.NotConfigured -> AiReply.Problem("Hãy cấu hình API AI trong Cài đặt → Dịch truyện trước.")
     AssistantResult.NoText -> AiReply.Problem(noText)
     is AssistantResult.Failed -> AiReply.Problem(message)
 }
@@ -155,7 +155,7 @@ fun AiReplyView(reply: AiReply, onRetry: () -> Unit) {
     when (reply) {
         AiReply.Loading -> Column {
             // A spinner is an animation; e-ink gets words.
-            if (LocalEinkMode.current) Text("Reading the chapters…")
+            if (LocalEinkMode.current) Text("Đang đọc các chương…")
             else CircularProgressIndicator(Modifier.padding(vertical = 8.dp))
         }
         is AiReply.Answer -> Column {
@@ -169,9 +169,9 @@ fun AiReplyView(reply: AiReply, onRetry: () -> Unit) {
         }
         is AiReply.Problem -> Column {
             Text(reply.message, color = MaterialTheme.colorScheme.error)
-            OutlinedButton(onClick = onRetry, modifier = Modifier.padding(top = 8.dp)) { Text("Try again") }
+            OutlinedButton(onClick = onRetry, modifier = Modifier.padding(top = 8.dp)) { Text("Thử lại") }
         }
     }
 }
 
-const val AI_NOTE = "Written by your AI provider from the chapters you've read"
+const val AI_NOTE = "Được AI tổng hợp từ các chương bạn đã đọc"

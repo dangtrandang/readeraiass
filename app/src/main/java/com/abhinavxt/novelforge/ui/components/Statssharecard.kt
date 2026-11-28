@@ -82,8 +82,8 @@ fun StatsShareCard(
             Spacer(Modifier.weight(0.9f))
 
             StackedStat(
-                label = "Words",
-                value = "${formatNumber(words)} words",
+                label = "Số từ",
+                value = "${formatNumber(words)} từ",
                 labelColor = label,
                 valueColor = value
             )
@@ -91,8 +91,8 @@ fun StatsShareCard(
             Spacer(Modifier.height(44.dp))
 
             StackedStat(
-                label = "Pace",
-                value = "${state.userWPM} wpm",
+                label = "Tốc độ",
+                value = "${state.userWPM} từ/phút",
                 labelColor = label,
                 valueColor = value
             )
@@ -100,7 +100,7 @@ fun StatsShareCard(
             Spacer(Modifier.height(44.dp))
 
             StackedStat(
-                label = "Time",
+                label = "Thời gian",
                 value = formatDuration(timeMs),
                 labelColor = label,
                 valueColor = value

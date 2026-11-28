@@ -71,10 +71,10 @@ fun MigrateSourceDialog(
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text("Move to another source") },
+                    title = { Text("Chuyển sang nguồn khác") },
                     navigationIcon = {
                         IconButton(onClick = onDismiss, enabled = !busy) {
-                            Icon(Icons.Default.Close, contentDescription = "Close")
+                            Icon(Icons.Default.Close, contentDescription = "Đóng")
                         }
                     }
                 )
@@ -86,7 +86,7 @@ fun MigrateSourceDialog(
                         OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },
-                            label = { Text("Search for this book") },
+                            label = { Text("Tìm truyện này") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { vm.search(query) }),
@@ -100,22 +100,22 @@ fun MigrateSourceDialog(
                     is MigrationState.Done -> Centered {
                         Text(
                             buildString {
-                                append("Moved. Your place, ${s.result.movedBookmarks} bookmarks and ")
-                                append("${s.result.movedHighlights} highlights came along.")
+                                append("Đã chuyển. Vị trí đọc, ${s.result.movedBookmarks} đánh dấu và ")
+                                append("${s.result.movedHighlights} ghi chú đoạn đã được giữ lại.")
                                 if (s.result.bookmarksToNearest > 0) {
-                                    append(" ${s.result.bookmarksToNearest} bookmarks were in chapters the new source ")
-                                    append("doesn't have, so they now open at the nearest chapter.")
+                                    append(" ${s.result.bookmarksToNearest} đánh dấu nằm ở các chương mà nguồn mới ")
+                                    append("không có, nên sẽ mở ở chương gần nhất.")
                                 }
                             },
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Spacer(Modifier.height(16.dp))
-                        Button(onClick = onDismiss) { Text("Done") }
+                        Button(onClick = onDismiss) { Text("Xong") }
                     }
                     is MigrationState.Failed -> Centered {
                         Text(s.message, style = MaterialTheme.typography.bodyLarge)
                         Spacer(Modifier.height(16.dp))
-                        TextButton(onClick = { vm.search(query) }) { Text("Back to results") }
+                        TextButton(onClick = { vm.search(query) }) { Text("Quay lại kết quả") }
                     }
                 }
             }
@@ -129,7 +129,7 @@ private fun ResultsList(
     onPick: (com.abhinavxt.novelforge.data.model.NovelPreview, String) -> Unit
 ) {
     if (results.groups.isEmpty()) {
-        Centered { Text("No other source has a match. Try a shorter title.") }
+        Centered { Text("Không nguồn nào khác có kết quả khớp. Hãy thử tên ngắn hơn.") }
         return
     }
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -164,30 +164,30 @@ private fun PreviewPanel(novel: Novel, p: MigrationState.Preview, onBack: () -> 
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(p.target.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("${novel.source} → ${p.sourceName}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("${p.target.chapters.size} chapters there. ${p.matchedChapters} of your ${p.oldChapters} match by number.")
+        Text("${p.target.chapters.size} chương tại nguồn mới. Khớp ${p.matchedChapters}/${p.oldChapters} chương theo số thứ tự.")
         if (p.progressFrom != null && p.progressTo != null) {
             Text(
-                if (p.progressFrom == p.progressTo) "You'll stay on chapter ${p.progressTo}."
-                else "Chapter ${p.progressFrom} isn't there; you'll continue from chapter ${p.progressTo}."
+                if (p.progressFrom == p.progressTo) "Bạn sẽ tiếp tục tại chương ${p.progressTo}."
+                else "Nguồn mới không có chương ${p.progressFrom}; bạn sẽ tiếp tục từ chương ${p.progressTo}."
             )
         }
         Text(
-            "Bookmarks, highlights, categories, stats and status move with the book. " +
-                "Downloaded chapters don't: download them again from the new source. " +
-                "The codex will rebuild from the new text.",
+            "Đánh dấu, ghi chú đoạn, danh mục, thống kê và trạng thái sẽ được chuyển theo truyện. " +
+                "Các chương đã tải sẽ không chuyển: hãy tải lại từ nguồn mới. " +
+                "Sổ tay nhân vật sẽ được tạo lại từ nội dung mới.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (p.matchedChapters * 2 < p.oldChapters) {
             Text(
-                "Fewer than half the chapters match. This may be a different book or a different numbering.",
+                "Ít hơn một nửa số chương khớp nhau. Đây có thể là truyện khác hoặc cách đánh số khác.",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onBack) { Text("Back") }
-            Button(onClick = onMove) { Text("Move") }
+            TextButton(onClick = onBack) { Text("Quay lại") }
+            Button(onClick = onMove) { Text("Chuyển") }
         }
     }
 }

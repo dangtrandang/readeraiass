@@ -21,19 +21,19 @@ import androidx.compose.ui.unit.dp
 
 /** Where each feature lives. Each line names the control a reader has to find. */
 private val sections = listOf(
-    "Find novels" to "The Search tab searches all your sources at once, or one you pick. Tap a result to see the book, then add it to your library.",
-    "Add sources" to "Settings → Source plugins installs more sources from the official repository, or a plugin file of your own.",
-    "Your own books" to "Library → + → Import book files takes EPUB, text and Markdown files. The same menu saves a web page, searches Anna's Archive and browses book catalogs.",
-    "Read offline" to "On a book's page, Download saves every chapter to your phone.",
-    "Read aloud" to "In the reader, the headphones button reads the chapter aloud. With a multi-speaker voice, Character voices in that panel gives each character their own voice.",
-    "Audiobooks" to "On a book's page, Export turns chapters into audio files. Once every chapter is exported, join them into one M4B audiobook.",
-    "Character codex" to "The people button on a book's page lists who's who, hiding anyone past your chapter. Select a name while reading and tap Define to see their card.",
-    "Translate" to "Pick an engine in Settings → Translation, then use the translate button on a library book's page. Each book keeps a glossary so names stay the same.",
-    "Search, highlights, vocabulary" to "The Library's top bar searches inside your downloaded books, lists every highlight, and opens your saved words as flashcards. Save a word from Define in the reader.",
-    "Stats and goals" to "Settings → Reading Stats shows your reading time and streaks, and sets a daily goal.",
-    "Privacy" to "Settings → Privacy has an app lock and incognito mode, which keeps reading out of history and stats.",
-    "E-ink screens" to "Settings → Appearance → E-ink mode turns off animations and switches to black on white.",
-    "Backups" to "Settings → Backup & Restore saves your library, progress and settings to a file you can restore on any phone.",
+    "Tìm truyện" to "Tab Tìm kiếm cho phép tìm cùng lúc trên mọi nguồn hoặc một nguồn bạn chọn. Chạm kết quả để xem thông tin truyện rồi thêm vào thư viện.",
+    "Thêm nguồn" to "Vào Cài đặt → Plugin nguồn để cài thêm nguồn từ kho chính thức hoặc từ tệp plugin của riêng bạn.",
+    "Sách của bạn" to "Vào Thư viện → + → Nhập tệp sách để mở tệp EPUB, văn bản và Markdown. Menu này cũng hỗ trợ lưu trang web, tìm trên Anna's Archive và duyệt danh mục sách.",
+    "Đọc ngoại tuyến" to "Trong trang chi tiết truyện, nhấn Tải xuống để lưu toàn bộ chương về máy.",
+    "Đọc thành tiếng" to "Trong trình đọc, nhấn biểu tượng tai nghe để nghe đọc chương. Với giọng đa nhân vật, mục Giọng nhân vật sẽ gán giọng riêng cho từng nhân vật.",
+    "Sách nói" to "Trong trang chi tiết truyện, chọn Xuất để chuyển chương thành tệp âm thanh. Khi đã xuất đủ, bạn có thể gộp thành một tệp sách nói M4B duy nhất.",
+    "Từ điển truyện" to "Nút nhóm nhân vật trên trang truyện liệt kê các nhân vật, đồng thời ẩn những người bạn chưa đọc tới. Chọn một tên khi đọc và nhấn Tra nghĩa để xem thẻ thông tin.",
+    "Dịch truyện" to "Chọn công cụ dịch trong Cài đặt → Dịch thuật, sau đó dùng nút dịch ở trang chi tiết truyện. Mỗi truyện có bảng thuật ngữ riêng giúp tên riêng luôn nhất quán.",
+    "Tìm kiếm, ghi chú đoạn, từ vựng" to "Thanh trên cùng của Thư viện cho phép tìm trong sách đã tải, xem mọi ghi chú đoạn và ôn tập từ vựng bằng thẻ ghi nhớ. Lưu từ mới từ mục Tra nghĩa khi đang đọc.",
+    "Thống kê và mục tiêu" to "Cài đặt → Thống kê đọc hiển thị thời gian đọc, chuỗi ngày đọc và cho phép đặt mục tiêu hằng ngày.",
+    "Quyền riêng tư" to "Cài đặt → Quyền riêng tư có khóa ứng dụng và chế độ ẩn danh, giúp việc đọc không lưu vào lịch sử và thống kê.",
+    "Màn hình E-ink" to "Cài đặt → Giao diện → Chế độ E-ink sẽ tắt hiệu ứng chuyển động và chuyển sang nền trắng chữ đen.",
+    "Sao lưu" to "Cài đặt → Sao lưu & Khôi phục lưu thư viện, tiến độ đọc và cài đặt ra tệp để bạn khôi phục trên bất kỳ máy nào.",
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,10 +42,10 @@ fun GuideScreen(onBackClick: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Guide") },
+                title = { Text("Hướng dẫn") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                     }
                 },
             )

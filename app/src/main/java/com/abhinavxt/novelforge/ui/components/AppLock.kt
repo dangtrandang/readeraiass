@@ -116,7 +116,7 @@ class AppLock(
     private fun showBiometricPrompt() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             BiometricPrompt.Builder(activity)
-                .setTitle("Unlock NovelForge")
+                .setTitle("Mở khóa NovelForge")
                 .setAllowedAuthenticators(
                     BiometricManager.Authenticators.BIOMETRIC_WEAK or
                             BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -140,7 +140,7 @@ class AppLock(
     private fun askForScreenLock() {
         @Suppress("DEPRECATION") // The only screen-lock check without a library below Android 11.
         val intent = activity.getSystemService(KeyguardManager::class.java)
-            .createConfirmDeviceCredentialIntent("Unlock NovelForge", null)
+            .createConfirmDeviceCredentialIntent("Mở khóa NovelForge", null)
         if (intent == null) {
             prompting = false
             _locked.value = false
@@ -177,9 +177,9 @@ fun LockScreen(onUnlock: () -> Unit, onLeave: () -> Unit) {
                 tint = MaterialTheme.colorScheme.primary
             )
             Spacer(Modifier.height(16.dp))
-            Text("NovelForge is locked", style = MaterialTheme.typography.titleMedium)
+            Text("NovelForge đang bị khóa", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(24.dp))
-            Button(onClick = onUnlock) { Text("Unlock") }
+            Button(onClick = onUnlock) { Text("Mở khóa") }
         }
     }
 }

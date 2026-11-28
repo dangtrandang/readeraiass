@@ -116,7 +116,7 @@ fun BrowserScreen(
                         onValueChange = { addressText = it },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Enter website URL…") },
+                        placeholder = { Text("Nhập địa chỉ trang web…") },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                         keyboardActions = KeyboardActions(
                             onGo = {
@@ -129,12 +129,12 @@ fun BrowserScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close browser")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Đóng trình duyệt")
                     }
                 },
                 actions = {
                     IconButton(onClick = { webViewRef?.reload() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Reload")
+                        Icon(Icons.Default.Refresh, contentDescription = "Tải lại")
                     }
                 }
             )
@@ -149,18 +149,18 @@ fun BrowserScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { if (webViewRef?.canGoBack() == true) webViewRef?.goBack() }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                             }
                             IconButton(onClick = { if (webViewRef?.canGoForward() == true) webViewRef?.goForward() }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Forward")
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Tiến tới")
                             }
                         }
                         AssistChip(
                             onClick = {},
                             label = {
                                 Text(
-                                    text = activeProfile?.let { "Profile: ${it.domain} (v${it.profileVersion})" }
-                                        ?: "No Site Profile",
+                                    text = activeProfile?.let { "Hồ sơ: ${it.domain} (v${it.profileVersion})" }
+                                        ?: "Chưa có Hồ sơ trang",
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -183,7 +183,7 @@ fun BrowserScreen(
                         ) {
                             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("AI Novel", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                            Text("AI Truyện", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                         }
                         OutlinedButton(
                             onClick = {
@@ -196,7 +196,7 @@ fun BrowserScreen(
                         ) {
                             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("AI Chapter", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                            Text("AI Chương", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                         }
                         Button(
                             onClick = {
@@ -209,7 +209,7 @@ fun BrowserScreen(
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Import", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                            Text("Nhập", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -264,7 +264,7 @@ fun BrowserScreen(
         is BrowserViewModel.ActionState.Working -> {
             AlertDialog(
                 onDismissRequest = {},
-                title = { Text("Working") },
+                title = { Text("Đang xử lý") },
                 text = { Text(s.message) },
                 confirmButton = {}
             )
@@ -272,13 +272,13 @@ fun BrowserScreen(
         is BrowserViewModel.ActionState.DraftReady -> {
             AlertDialog(
                 onDismissRequest = { viewModel.dismissActionState() },
-                title = { Text("Site Profile Preview (${s.draft.domain})") },
+                title = { Text("Xem trước Hồ sơ trang (${s.draft.domain})") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(s.summary)
                         if (s.issues.isNotEmpty()) {
                             Text(
-                                text = "Warnings:\n• " + s.issues.joinToString("\n• "),
+                                text = "Cảnh báo:\n• " + s.issues.joinToString("\n• "),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -287,12 +287,12 @@ fun BrowserScreen(
                 },
                 confirmButton = {
                     Button(onClick = { viewModel.confirmSaveDraft(s.draft) }) {
-                        Text("Save Profile")
+                        Text("Lưu hồ sơ")
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { viewModel.dismissActionState() }) {
-                        Text("Cancel")
+                        Text("Hủy")
                     }
                 }
             )
@@ -300,7 +300,7 @@ fun BrowserScreen(
         is BrowserViewModel.ActionState.Message -> {
             AlertDialog(
                 onDismissRequest = { viewModel.dismissActionState() },
-                title = { Text(if (s.isError) "Notice" else "Done") },
+                title = { Text(if (s.isError) "Thông báo" else "Hoàn tất") },
                 text = { Text(s.text) },
                 confirmButton = {
                     TextButton(onClick = { viewModel.dismissActionState() }) {

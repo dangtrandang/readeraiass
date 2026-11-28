@@ -114,7 +114,7 @@ private fun OfflineBannerContent(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.size(10.dp))
         Text(
-            text = "Offline — browsing cached content only",
+            text = "Ngoại tuyến — chỉ xem nội dung đã lưu",
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onErrorContainer
         )

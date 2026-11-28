@@ -39,12 +39,12 @@ enum class TTSState {
  * TIMED_* = stop after the specified duration.
  */
 enum class SleepTimerMode(val label: String, val durationMs: Long) {
-    NONE("Off", 0),
-    END_OF_CHAPTER("End of chapter", 0),
-    TIMED_15("15 minutes", 15 * 60 * 1000L),
-    TIMED_30("30 minutes", 30 * 60 * 1000L),
-    TIMED_45("45 minutes", 45 * 60 * 1000L),
-    TIMED_60("1 hour", 60 * 60 * 1000L),
+    NONE("Tắt", 0),
+    END_OF_CHAPTER("Hết chương", 0),
+    TIMED_15("15 phút", 15 * 60 * 1000L),
+    TIMED_30("30 phút", 30 * 60 * 1000L),
+    TIMED_45("45 phút", 45 * 60 * 1000L),
+    TIMED_60("1 giờ", 60 * 60 * 1000L),
 }
 
 data class TTSSettings(

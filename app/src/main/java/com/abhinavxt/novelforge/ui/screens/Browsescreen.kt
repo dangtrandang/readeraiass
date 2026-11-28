@@ -95,12 +95,12 @@ fun BrowseScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Browse") },
+                title = { Text("Khám phá") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Quay lại"
                         )
                     }
                 }
@@ -131,12 +131,12 @@ fun BrowseScreen(
                         )
                     },
                     trailingIcon = {
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = "Choose source")
+                        Icon(Icons.Default.ArrowDropDown, contentDescription = "Chọn nguồn")
                     }
                 )
                 if (filters.categories.isNotEmpty()) {
                     FilterDropChip(
-                        placeholder = "Category",
+                        placeholder = "Danh mục",
                         options = filters.categories,
                         selectedValue = selectedCategory,
                         onClick = { openFilter = "category" }
@@ -144,7 +144,7 @@ fun BrowseScreen(
                 }
                 if (filters.orderBys.isNotEmpty()) {
                     FilterDropChip(
-                        placeholder = "Sort",
+                        placeholder = "Sắp xếp",
                         options = filters.orderBys,
                         selectedValue = selectedOrderBy,
                         onClick = { openFilter = "orderBy" }
@@ -152,7 +152,7 @@ fun BrowseScreen(
                 }
                 if (filters.tags.isNotEmpty()) {
                     FilterDropChip(
-                        placeholder = "Genre",
+                        placeholder = "Thể loại",
                         options = filters.tags,
                         selectedValue = selectedTag,
                         onClick = { openFilter = "tag" }
@@ -172,12 +172,12 @@ fun BrowseScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = catalog.error ?: "Failed to load",
+                            text = catalog.error ?: "Tải thất bại",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedButton(onClick = { viewModel.reload() }) { Text("Retry") }
+                        OutlinedButton(onClick = { viewModel.reload() }) { Text("Thử lại") }
                     }
                 }
 
@@ -186,7 +186,7 @@ fun BrowseScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Nothing here — try different filters",
+                        text = "Không có kết quả — hãy thử bộ lọc khác",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -259,9 +259,9 @@ fun BrowseScreen(
 
     // Generic single-select sheet for whichever filter chip was tapped.
     val filterSheet: Triple<String, List<FilterOption>, String?>? = when (openFilter) {
-        "category" -> Triple("Category", filters.categories, selectedCategory)
-        "orderBy" -> Triple("Sort", filters.orderBys, selectedOrderBy)
-        "tag" -> Triple("Genre", filters.tags, selectedTag)
+        "category" -> Triple("Danh mục", filters.categories, selectedCategory)
+        "orderBy" -> Triple("Sắp xếp", filters.orderBys, selectedOrderBy)
+        "tag" -> Triple("Thể loại", filters.tags, selectedTag)
         else -> null
     }
     if (filterSheet != null) {
@@ -326,7 +326,7 @@ private fun FilterOptionSheet(
             }
             item(key = "__default") {
                 FilterOptionRow(
-                    label = "Default",
+                    label = "Mặc định",
                     selected = selectedValue == null,
                     onClick = { onSelect(null) }
                 )

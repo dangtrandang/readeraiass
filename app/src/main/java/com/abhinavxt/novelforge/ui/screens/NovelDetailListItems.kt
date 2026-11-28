@@ -133,7 +133,7 @@ internal fun ChapterListItem(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Cancel export",
+                            contentDescription = "Hủy xuất",
                             modifier = Modifier.size(12.dp),
                             tint = MaterialTheme.colorScheme.tertiary
                         )
@@ -143,7 +143,7 @@ internal fun ChapterListItem(
                 // Already exported — show completed icon
                 Icon(
                     imageVector = Icons.Default.MusicNote,
-                    contentDescription = "Audio exported",
+                    contentDescription = "Đã xuất âm thanh",
                     modifier = Modifier.size(24.dp),
                     tint = MaterialTheme.colorScheme.tertiary
                 )
@@ -154,7 +154,7 @@ internal fun ChapterListItem(
                 ) {
                     Icon(
                         imageVector = Icons.Default.GraphicEq,
-                        contentDescription = "Export as audio",
+                        contentDescription = "Xuất thành âm thanh",
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.outline
                     )
@@ -175,7 +175,7 @@ internal fun ChapterListItem(
                         // Downloaded indicator
                         Icon(
                             imageVector = Icons.Default.DownloadDone,
-                            contentDescription = "Downloaded",
+                            contentDescription = "Đã tải",
                             modifier = Modifier.size(24.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -188,7 +188,7 @@ internal fun ChapterListItem(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Download,
-                                contentDescription = "Download chapter",
+                                contentDescription = "Tải chương",
                                 modifier = Modifier.size(20.dp),
                                 tint = MaterialTheme.colorScheme.outline
                             )
@@ -256,7 +256,7 @@ internal fun BookmarkListItem(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit note",
+                        contentDescription = "Sửa ghi chú",
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.outline
                     )
@@ -269,7 +269,7 @@ internal fun BookmarkListItem(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete bookmark",
+                        contentDescription = "Xóa đánh dấu",
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -326,8 +326,8 @@ internal fun BookmarkListItem(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Bookmark") },
-            text = { Text("Remove this bookmark from Ch. ${bookmark.chapterNumber}?") },
+            title = { Text("Xóa đánh dấu") },
+            text = { Text("Xóa đánh dấu này khỏi Chương ${bookmark.chapterNumber}?") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -335,12 +335,12 @@ internal fun BookmarkListItem(
                         showDeleteConfirm = false
                     }
                 ) {
-                    Text("Delete")
+                    Text("Xóa")
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text("Hủy")
                 }
             }
         )
@@ -357,13 +357,13 @@ private fun EditBookmarkNoteDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Bookmark Note") },
+        title = { Text("Ghi chú đánh dấu") },
         text = {
             OutlinedTextField(
                 value = noteText,
                 onValueChange = { noteText = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Add a note about this passage...") },
+                placeholder = { Text("Thêm ghi chú cho đoạn này...") },
                 maxLines = 4
             )
         },
@@ -373,12 +373,12 @@ private fun EditBookmarkNoteDialog(
                     onSave(noteText.ifBlank { null })
                 }
             ) {
-                Text("Save")
+                Text("Lưu")
             }
         },
         dismissButton = {
             OutlinedButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Hủy")
             }
         }
     )
@@ -388,7 +388,7 @@ private fun EditBookmarkNoteDialog(
  * Format timestamp into a readable date string.
  */
 private fun formatBookmarkDate(timestamp: Long): String {
-    val sdf = SimpleDateFormat("MMM d, yyyy 'at' h:mm a", Locale.getDefault())
+    val sdf = SimpleDateFormat("dd/MM/yyyy 'lúc' HH:mm", Locale.getDefault())
     return sdf.format(Date(timestamp))
 }
 

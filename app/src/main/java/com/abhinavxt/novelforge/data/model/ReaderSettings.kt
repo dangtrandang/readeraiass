@@ -16,13 +16,13 @@ package com.abhinavxt.novelforge.data.model
 enum class ReaderTheme(val displayName: String, val isDark: Boolean) {
 
     // ── Daytime themes ──────────────────────────────────────────
-    PAPER("Paper", false),                        // Soft cream — reduced glare vs pure white
+    PAPER("Giấy", false),                        // Soft cream — reduced glare vs pure white
     SEPIA("Sepia", false),                        // Kindle-matched warm — proven eye comfort
-    SOLARIZED_LIGHT("Solarized Light", false),    // Scientifically designed L*a*b* contrast
+    SOLARIZED_LIGHT("Solarized Sáng", false),    // Scientifically designed L*a*b* contrast
     EINK("E-ink", false),                         // Pure black on white: no greys for an e-ink panel to dither
 
     // ── Nighttime / dark themes ─────────────────────────────────
-    DARK("Dark", true),                           // Standard dark — grey text, not pure white
+    DARK("Tối", true),                           // Standard dark — grey text, not pure white
     AMOLED("AMOLED", true),                       // Pure black for OLED screens, saves battery
     NORD("Nord", true),                           // Arctic blue-grey, very popular, low fatigue
     DRACULA("Dracula", true),                     // Purple-tinted dark, huge community following
@@ -30,13 +30,13 @@ enum class ReaderTheme(val displayName: String, val isDark: Boolean) {
     CATPPUCCIN("Catppuccin", true),               // Soft pastel dark, most trending theme
 
     // ── Specialty ───────────────────────────────────────────────
-    NAVY("Navy", true),                           // Deep blue night, late-night readers
-    GREY("Grey", true),                           // Neutral, no color temperature bias
+    NAVY("Xanh đêm", true),                           // Deep blue night, late-night readers
+    GREY("Xám", true),                           // Neutral, no color temperature bias
 
     // ── User-defined ────────────────────────────────────────────
     // Colors come from ReaderSettings.customBackgroundColor/customTextColor.
     // isDark is a nominal default; actual luminance depends on the picks.
-    CUSTOM("Custom", false),
+    CUSTOM("Tùy chỉnh", false),
 }
 
 /**
@@ -64,10 +64,10 @@ enum class ReaderFont(val displayName: String, val category: FontCategory) {
 }
 
 enum class FontCategory(val label: String) {
-    SERIF("Serif"),
-    SANS_SERIF("Sans Serif"),
-    MONOSPACE("Monospace"),
-    ACCESSIBILITY("Accessibility")
+    SERIF("Có chân (Serif)"),
+    SANS_SERIF("Không chân (Sans)"),
+    MONOSPACE("Đơn cách (Mono)"),
+    ACCESSIBILITY("Trợ năng")
 }
 
 /**
@@ -75,8 +75,8 @@ enum class FontCategory(val label: String) {
  * through content horizontally like a physical book / Kindle.
  */
 enum class ReadingMode(val displayName: String) {
-    SCROLL("Scroll"),    // Vertical LazyColumn (current default)
-    PAGED("Paged")       // Horizontal pager — one "page" of text at a time
+    SCROLL("Cuộn dọc"),    // Vertical LazyColumn (current default)
+    PAGED("Lật trang")       // Horizontal pager — one "page" of text at a time
 }
 
 /**
@@ -84,10 +84,10 @@ enum class ReadingMode(val displayName: String) {
  * Controls how pages transition when the user swipes or taps to advance.
  */
 enum class PageTransition(val displayName: String) {
-    SLIDE("Slide"),       // Horizontal slide (default, most natural for pager)
-    FADE("Fade"),         // Crossfade between pages
-    CURL("Page Curl"),    // Simulated page curl (premium feel)
-    NONE("None")          // Instant switch, no animation
+    SLIDE("Trượt"),       // Horizontal slide (default, most natural for pager)
+    FADE("Mờ dần"),         // Crossfade between pages
+    CURL("Lật cong"),    // Simulated page curl (premium feel)
+    NONE("Không hiệu ứng")          // Instant switch, no animation
 }
 
 /**
@@ -107,7 +107,7 @@ enum class TapAction { BACK, FORWARD, MENU }
 enum class TapZoneLayout(val displayName: String, val description: String) {
 
     /** The classic (and previous hardcoded) behavior. */
-    SIDES("Sides", "Left back · right forward · middle menu"),
+    SIDES("Hai bên", "Trái lùi · phải tiến · giữa mở menu"),
 
     /**
      * Vertical mirror of [SIDES]. Bottom advances because that is the
@@ -116,16 +116,16 @@ enum class TapZoneLayout(val displayName: String, val description: String) {
      * possible for every reader, so this is the accessible counterpart
      * rather than a stylistic alternative.
      */
-    TOP_BOTTOM("Top/Bottom", "Top back · bottom forward · middle menu"),
+    TOP_BOTTOM("Trên/Dưới", "Trên lùi · dưới tiến · giữa mở menu"),
 
     /** One-handed: either thumb advances; menu via the center box. */
-    FORWARD_ONLY("Forward", "Tap anywhere to go forward · middle menu"),
+    FORWARD_ONLY("Chỉ tiến", "Chạm đâu cũng đi tới · giữa mở menu"),
 
     /** Tachiyomi-style L: top strip goes back, everything else forward. */
-    L_SHAPED("L-shaped", "Top back · rest forward · middle menu"),
+    L_SHAPED("Chữ L", "Trên lùi · còn lại tiến · giữa mở menu"),
 
     /** Swipe/volume-key readers: taps only toggle the chrome. */
-    DISABLED("Off", "Taps only show or hide the menu");
+    DISABLED("Tắt", "Chạm chỉ ẩn hoặc hiện thanh công cụ");
 
     fun resolve(xFrac: Float, yFrac: Float): TapAction = when (this) {
         SIDES -> when {

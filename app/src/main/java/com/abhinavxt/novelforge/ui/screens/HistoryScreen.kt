@@ -60,12 +60,12 @@ fun HistoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Reading History") },
+                title = { Text("Lịch sử đọc") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Quay lại"
                         )
                     }
                 }
@@ -97,12 +97,12 @@ fun HistoryScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "No reading history yet",
+                            text = "Chưa có lịch sử đọc",
                             style = MaterialTheme.typography.titleMedium
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Chapters you finish will appear here",
+                            text = "Các chương bạn đã đọc xong sẽ hiển thị tại đây",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -182,7 +182,7 @@ private fun HistoryRow(
                 color = MaterialTheme.colorScheme.outline
             )
             Text(
-                text = "${item.readingTimeMs / 60_000} min",
+                text = "${item.readingTimeMs / 60_000} phút",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )

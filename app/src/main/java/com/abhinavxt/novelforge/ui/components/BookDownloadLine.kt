@@ -22,16 +22,16 @@ import com.abhinavxt.novelforge.worker.BookDownloadState
 @Composable
 fun BookDownloadLine(state: BookDownloadState) {
     val (icon, text, isError) = when (state) {
-        BookDownloadState.Queued -> Triple(Icons.Default.Schedule, "Waiting to download", false)
+        BookDownloadState.Queued -> Triple(Icons.Default.Schedule, "Đang chờ tải xuống", false)
         is BookDownloadState.Running -> Triple(
             null,
-            state.total?.let { "Downloading ${formatBytes(state.bytes)} of ${formatBytes(it)}" }
-                ?: if (state.bytes > 0) "Downloading ${formatBytes(state.bytes)}" else "Downloading",
+            state.total?.let { "Đang tải ${formatBytes(state.bytes)} / ${formatBytes(it)}" }
+                ?: if (state.bytes > 0) "Đang tải ${formatBytes(state.bytes)}" else "Đang tải xuống",
             false
         )
-        is BookDownloadState.Imported -> Triple(Icons.Default.CheckCircle, "In your library · tap to open", false)
-        is BookDownloadState.AlreadyInLibrary -> Triple(Icons.Default.CheckCircle, "Already in your library", false)
-        is BookDownloadState.Failed -> Triple(Icons.Default.ErrorOutline, "Couldn't download · tap to retry", true)
+        is BookDownloadState.Imported -> Triple(Icons.Default.CheckCircle, "Đã có trong thư viện · chạm để mở", false)
+        is BookDownloadState.AlreadyInLibrary -> Triple(Icons.Default.CheckCircle, "Đã có trong thư viện", false)
+        is BookDownloadState.Failed -> Triple(Icons.Default.ErrorOutline, "Không thể tải · chạm để thử lại", true)
     }
     val color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Row(verticalAlignment = Alignment.CenterVertically) {

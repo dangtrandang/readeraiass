@@ -83,7 +83,7 @@ fun TTSControls(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Text-to-Speech",
+                    text = "Đọc thành tiếng (TTS)",
                     style = MaterialTheme.typography.titleMedium
                 )
 
@@ -96,7 +96,7 @@ fun TTSControls(
                                     Icons.Default.Timer
                                 else
                                     Icons.Default.TimerOff,
-                                contentDescription = "Sleep timer",
+                                contentDescription = "Hẹn giờ tắt",
                                 tint = if (sleepTimerMode != SleepTimerMode.NONE)
                                     MaterialTheme.colorScheme.primary
                                 else
@@ -142,14 +142,14 @@ fun TTSControls(
                     IconButton(onClick = { showSpeedSlider = !showSpeedSlider }) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "Settings"
+                            contentDescription = "Cài đặt"
                         )
                     }
 
                     IconButton(onClick = onClose) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Close"
+                            contentDescription = "Đóng"
                         )
                     }
                 }
@@ -158,11 +158,11 @@ fun TTSControls(
             // Sleep timer status — shown when timer is active
             if (sleepTimerMode != SleepTimerMode.NONE) {
                 val statusText = if (sleepTimerMode == SleepTimerMode.END_OF_CHAPTER) {
-                    "⏱ Stopping at end of chapter"
+                    "⏱ Dừng khi hết chương"
                 } else if (sleepTimerRemainingMs > 0) {
                     val mins = (sleepTimerRemainingMs / 60_000).toInt()
                     val secs = ((sleepTimerRemainingMs % 60_000) / 1000).toInt()
-                    "⏱ Sleep in ${mins}:${String.format("%02d", secs)}"
+                    "⏱ Tắt sau ${mins}:${String.format("%02d", secs)}"
                 } else {
                     "⏱ ${sleepTimerMode.label}"
                 }
@@ -181,7 +181,7 @@ fun TTSControls(
             // Progress
             if (totalSentences > 0) {
                 Text(
-                    text = "Sentence ${currentSentence + 1} of $totalSentences",
+                    text = "Câu ${currentSentence + 1} / $totalSentences",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.fillMaxWidth(),
@@ -199,7 +199,7 @@ fun TTSControls(
                         .padding(bottom = 8.dp)
                 ) {
                     Text(
-                        text = "Speed: ${String.format("%.1fx", speed)}",
+                        text = "Tốc độ: ${String.format("%.1fx", speed)}",
                         style = MaterialTheme.typography.bodySmall
                     )
                     Slider(
@@ -295,7 +295,7 @@ fun TTSControls(
             // State indicator
             if (state == TTSState.LOADING) {
                 Text(
-                    text = "Loading...",
+                    text = "Đang tải...",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier
@@ -305,7 +305,7 @@ fun TTSControls(
                 )
             } else if (state == TTSState.ERROR) {
                 Text(
-                    text = "TTS Error - Check device settings",
+                    text = "Lỗi TTS - Kiểm tra cài đặt thiết bị",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier

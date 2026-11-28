@@ -53,7 +53,7 @@ fun OfflineDictionariesSection(manager: StarDictManager) {
                 throw e
             } catch (e: Exception) {
                 Logger.e("Dictionary", "Import failed", e)
-                error = (e as? StarDictException)?.message ?: "Couldn't read that dictionary."
+                error = (e as? StarDictException)?.message ?: "Không thể đọc từ điển đó."
             } finally {
                 importing = false
             }
@@ -61,15 +61,15 @@ fun OfflineDictionariesSection(manager: StarDictManager) {
     }
 
     Text(
-        text = "Offline Dictionaries",
+        text = "Từ điển ngoại tuyến",
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(modifier = Modifier.height(4.dp))
     Text(
-        text = "Words are looked up here first, then online in the language above. " +
-                "Add a StarDict dictionary as one .zip or .tar.gz, or pick its " +
-                ".ifo, .idx and .dict files together.",
+        text = "Từ sẽ được tra tại đây trước, sau đó mới tra trực tuyến theo ngôn ngữ ở trên. " +
+                "Thêm từ điển StarDict dạng một tệp .zip hoặc .tar.gz, hoặc chọn cùng lúc " +
+                "các tệp .ifo, .idx và .dict.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.outline
     )
@@ -79,13 +79,13 @@ fun OfflineDictionariesSection(manager: StarDictManager) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = dictionary.info.name, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    text = "%,d words".format(dictionary.info.wordCount),
+                    text = "%,d từ".format(dictionary.info.wordCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
             }
             IconButton(onClick = { toDelete = dictionary }) {
-                Icon(Icons.Default.Delete, contentDescription = "Remove ${dictionary.info.name}")
+                Icon(Icons.Default.Delete, contentDescription = "Xóa ${dictionary.info.name}")
             }
         }
     }
@@ -96,7 +96,7 @@ fun OfflineDictionariesSection(manager: StarDictManager) {
         enabled = !importing,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(if (importing) "Adding…" else "Add dictionary")
+        Text(if (importing) "Đang thêm…" else "Thêm từ điển")
     }
     error?.let {
         Spacer(modifier = Modifier.height(4.dp))
@@ -106,15 +106,15 @@ fun OfflineDictionariesSection(manager: StarDictManager) {
     toDelete?.let { dictionary ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { Text("Remove ${dictionary.info.name}?") },
-            text = { Text("You'll need the original file to add it again.") },
+            title = { Text("Xóa ${dictionary.info.name}?") },
+            text = { Text("Bạn sẽ cần tệp gốc để thêm lại từ điển này.") },
             confirmButton = {
                 TextButton(onClick = {
                     toDelete = null
                     scope.launch { manager.delete(dictionary) }
-                }) { Text("Remove") }
+                }) { Text("Xóa") }
             },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Hủy") } }
         )
     }
 }

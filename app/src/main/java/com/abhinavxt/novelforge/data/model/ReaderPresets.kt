@@ -12,7 +12,7 @@ import kotlin.math.abs
 enum class ReaderPreset(val displayName: String) {
 
     /** Warm light page, bookish serif, justified and hyphenated, with an initial. */
-    PAPER("Paper") {
+    PAPER("Giấy") {
         override fun applyTo(s: ReaderSettings) = s.copy(
             theme = ReaderTheme.PAPER, font = ReaderFont.LITERATA,
             // An imported font wins over [font], so Paper must clear it to show Literata.
@@ -23,14 +23,14 @@ enum class ReaderPreset(val displayName: String) {
     },
 
     /** Dark page, a little more air between lines, ragged right. */
-    NIGHT("Night") {
+    NIGHT("Đêm") {
         override fun applyTo(s: ReaderSettings) = s.copy(
             theme = ReaderTheme.DARK, lineSpacing = 1.8f, justifyText = false,
         )
     },
 
     /** Few words per line, large and airy. */
-    FOCUS("Focus") {
+    FOCUS("Tập trung") {
         override fun applyTo(s: ReaderSettings) = s.copy(
             horizontalMargin = 32, fontSize = 20, lineSpacing = 2.0f, paragraphSpacing = 24,
             justifyText = false,
@@ -38,7 +38,7 @@ enum class ReaderPreset(val displayName: String) {
     },
 
     /** More text per screen. */
-    COMPACT("Compact") {
+    COMPACT("Gọn nhẹ") {
         override fun applyTo(s: ReaderSettings) = s.copy(
             horizontalMargin = 8, fontSize = 15, lineSpacing = 1.4f, paragraphSpacing = 4,
         )

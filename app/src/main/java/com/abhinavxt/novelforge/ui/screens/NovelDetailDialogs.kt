@@ -30,9 +30,9 @@ internal fun DownloadRangeDialog(
     totalChapters: Int,
     onConfirm: (from: Int, to: Int) -> Unit,
     onDismiss: () -> Unit,
-    title: String = "Download Chapters",
-    confirmLabel: String = "Download",
-    description: String = "Download a range of chapters (1–$totalChapters). Already downloaded chapters are skipped."
+    title: String = "Tải chương",
+    confirmLabel: String = "Tải xuống",
+    description: String = "Tải một khoảng chương (1–$totalChapters). Các chương đã tải sẽ được bỏ qua."
 ) {
     var fromText by remember { mutableStateOf("1") }
     var toText by remember { mutableStateOf(totalChapters.toString()) }
@@ -54,15 +54,15 @@ internal fun DownloadRangeDialog(
                     OutlinedTextField(
                         value = fromText,
                         onValueChange = { fromText = it.filter { c -> c.isDigit() } },
-                        label = { Text("From") },
+                        label = { Text("Từ") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    Text("to")
+                    Text("đến")
                     OutlinedTextField(
                         value = toText,
                         onValueChange = { toText = it.filter { c -> c.isDigit() } },
-                        label = { Text("To") },
+                        label = { Text("Đến") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -72,7 +72,7 @@ internal fun DownloadRangeDialog(
                 val count = to - from + 1
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "$count chapter${if (count != 1) "s" else ""} selected",
+                    text = "Đã chọn $count chương",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -88,7 +88,7 @@ internal fun DownloadRangeDialog(
             ) { Text(confirmLabel) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Hủy") }
         }
     )
 }

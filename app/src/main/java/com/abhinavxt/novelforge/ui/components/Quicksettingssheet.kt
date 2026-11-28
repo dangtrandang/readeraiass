@@ -127,14 +127,14 @@ fun QuickSettingsSheet(
             // Goes through onSettingsChanged like every control below, so a
             // look lands on the book's own settings when "this book only" is on.
             item {
-                SectionHeader(title = "Looks")
+                SectionHeader(title = "Giao diện mẫu")
                 LooksRow(settings = settings, onSettingsChanged = onSettingsChanged)
                 SectionDivider()
             }
 
             // ── Section 1: Reading Mode Toggle ──────────────────
             item {
-                SectionHeader(title = "Reading Mode")
+                SectionHeader(title = "Chế độ đọc")
                 ReadingModeToggle(
                     currentMode = settings.readingMode,
                     onModeChanged = { mode ->
@@ -161,12 +161,12 @@ fun QuickSettingsSheet(
             //    visual consistency.
             if (settings.readingMode == ReadingMode.SCROLL) {
                 item {
-                    SectionHeader(title = "Auto-Scroll Speed")
+                    SectionHeader(title = "Tốc độ tự cuộn")
                     CompactSlider(
                         icon = Icons.Default.Speed,
-                        label = "Speed",
+                        label = "Tốc độ",
                         value = settings.autoScrollSpeed.toFloat(),
-                        valueDisplay = "${settings.autoScrollSpeed} px/sec",
+                        valueDisplay = "${settings.autoScrollSpeed} px/giây",
                         onValueChange = { speed ->
                             onSettingsChanged(
                                 settings.copy(autoScrollSpeed = speed.toInt())
@@ -183,7 +183,7 @@ fun QuickSettingsSheet(
             item {
                 if (bookLookOn != null) {
                     SettingToggleRow(
-                        label = "Font, size and theme for this book only",
+                        label = "Chỉ áp dụng phông, cỡ chữ và chủ đề cho truyện này",
                         checked = bookLookOn,
                         onCheckedChange = onBookLookChange
                     )
@@ -212,14 +212,14 @@ fun QuickSettingsSheet(
 
                 // ── Alignment & indent (Reader Polish) ───────────
                 SettingToggleRow(
-                    label = "Justify text",
+                    label = "Căn đều hai bên",
                     checked = settings.justifyText,
                     onCheckedChange = { checked ->
                         onSettingsChanged(settings.copy(justifyText = checked))
                     }
                 )
                 SettingToggleRow(
-                    label = "Hyphenate words",
+                    label = "Ngắt nối từ",
                     checked = settings.hyphenation,
                     onCheckedChange = { checked ->
                         onSettingsChanged(settings.copy(hyphenation = checked))
@@ -230,22 +230,22 @@ fun QuickSettingsSheet(
                     BookLanguageRow(settings.bookLanguage) { onSettingsChanged(settings.copy(bookLanguage = it)) }
                 }
                 SettingToggleRow(
-                    label = "Drop cap",
+                    label = "Chữ hoa đầu đoạn",
                     checked = settings.dropCap,
                     onCheckedChange = { checked ->
                         onSettingsChanged(settings.copy(dropCap = checked))
                     }
                 )
                 SettingToggleRow(
-                    label = "Bionic reading",
+                    label = "Đọc nhanh (Bionic)",
                     checked = settings.bionicReading,
                     onCheckedChange = { checked ->
                         onSettingsChanged(settings.copy(bionicReading = checked))
                     },
-                    description = "Bold word starts to guide the eye"
+                    description = "In đậm đầu từ để dẫn mắt nhanh hơn"
                 )
                 SettingToggleRow(
-                    label = "Paragraph indent",
+                    label = "Thụt đầu dòng",
                     checked = settings.paragraphIndent,
                     onCheckedChange = { checked ->
                         onSettingsChanged(settings.copy(paragraphIndent = checked))
@@ -256,7 +256,7 @@ fun QuickSettingsSheet(
 
             // ── Section 3: Theme Grid ───────────────────────────
             item {
-                SectionHeader(title = "Theme")
+                SectionHeader(title = "Chủ đề")
                 ThemeGrid(
                     currentTheme = settings.theme,
                     onThemeSelected = { theme ->
@@ -266,7 +266,7 @@ fun QuickSettingsSheet(
                 if (settings.theme == ReaderTheme.CUSTOM) {
                     Spacer(modifier = Modifier.height(8.dp))
                     CustomColorRow(
-                        label = "Background",
+                        label = "Màu nền",
                         swatches = customBackgroundSwatches,
                         selected = settings.customBackgroundColor,
                         onPick = { color ->
@@ -275,7 +275,7 @@ fun QuickSettingsSheet(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     CustomColorRow(
-                        label = "Text",
+                        label = "Màu chữ",
                         swatches = customTextSwatches,
                         selected = settings.customTextColor,
                         onPick = { color ->
@@ -288,7 +288,7 @@ fun QuickSettingsSheet(
 
             // ── Section 4: Font List (each font is its own item) ─
             item {
-                SectionHeader(title = "Font")
+                SectionHeader(title = "Phông chữ")
                 CustomFonts(settings, onSettingsChanged)
             }
 
@@ -326,7 +326,7 @@ fun QuickSettingsSheet(
             if (settings.readingMode == ReadingMode.PAGED) {
                 item {
                     SectionDivider()
-                    SectionHeader(title = "Page Turn Animation")
+                    SectionHeader(title = "Hiệu ứng lật trang")
                     PageTransitionPicker(
                         currentTransition = settings.pageTransition,
                         onTransitionSelected = { transition ->
@@ -339,7 +339,7 @@ fun QuickSettingsSheet(
             // ── Section 5b: Tap Zones (both modes) ──────────────
             item {
                 SectionDivider()
-                SectionHeader(title = "Tap Zones")
+                SectionHeader(title = "Vùng chạm")
                 TapZonePicker(
                     currentLayout = settings.tapZoneLayout,
                     onLayoutSelected = { layout ->
@@ -351,11 +351,11 @@ fun QuickSettingsSheet(
             // ── Section 6: Extras ───────────────────────────────
             item {
                 SectionDivider()
-                SectionHeader(title = "More")
+                SectionHeader(title = "Thêm")
 
                 SettingToggle(
-                    label = "Keep Screen On",
-                    description = "Prevent screen dimming while reading",
+                    label = "Giữ màn hình sáng",
+                    description = "Ngăn màn hình tự tắt khi đang đọc",
                     checked = settings.keepScreenOn,
                     onCheckedChange = { enabled ->
                         onSettingsChanged(settings.copy(keepScreenOn = enabled))
@@ -363,8 +363,8 @@ fun QuickSettingsSheet(
                 )
 
                 SettingToggle(
-                    label = "Volume Key Navigation",
-                    description = "Use volume buttons to turn pages/scroll",
+                    label = "Chuyển trang bằng phím âm lượng",
+                    description = "Dùng phím âm lượng để lật trang/cuộn",
                     checked = settings.volumeKeyNavigation,
                     onCheckedChange = { enabled ->
                         onSettingsChanged(settings.copy(volumeKeyNavigation = enabled))
@@ -394,11 +394,11 @@ fun QuickSettingsSheet(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = "Pronunciation Dictionary",
+                                    text = "Từ điển phát âm",
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                                 Text(
-                                    text = "Manage TTS word replacements",
+                                    text = "Quản lý từ thay thế khi đọc TTS",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -429,11 +429,11 @@ fun QuickSettingsSheet(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = "Text Replacements",
+                                    text = "Thay thế văn bản",
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                                 Text(
-                                    text = "Fix names or remove junk text while reading",
+                                    text = "Sửa tên hoặc xóa chữ rác khi đọc",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -464,11 +464,11 @@ fun QuickSettingsSheet(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = "Translation",
+                                    text = "Dịch truyện",
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                                 Text(
-                                    text = "Translate this book, with a glossary for names",
+                                    text = "Dịch truyện này kèm bảng thuật ngữ cho tên riêng",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -570,7 +570,7 @@ private fun TypographySection(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = "Font Size", style = MaterialTheme.typography.bodyMedium)
+            Text(text = "Cỡ chữ", style = MaterialTheme.typography.bodyMedium)
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -579,7 +579,7 @@ private fun TypographySection(
                 enabled = fontSize > 12,
                 modifier = Modifier.size(36.dp)
             ) {
-                Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Remove, contentDescription = "Giảm", modifier = Modifier.size(18.dp))
             }
             Text(
                 text = "$fontSize",
@@ -594,7 +594,7 @@ private fun TypographySection(
                 enabled = fontSize < 32,
                 modifier = Modifier.size(36.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Increase", modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Add, contentDescription = "Tăng", modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -603,7 +603,7 @@ private fun TypographySection(
 
     CompactSlider(
         icon = Icons.Default.FormatLineSpacing,
-        label = "Line Spacing",
+        label = "Giãn dòng",
         value = lineSpacing,
         valueDisplay = String.format("%.1fx", lineSpacing),
         onValueChange = onLineSpacingChanged,
@@ -615,7 +615,7 @@ private fun TypographySection(
 
     CompactSlider(
         icon = Icons.Default.ViewDay,
-        label = "Paragraph Spacing",
+        label = "Khoảng cách đoạn",
         value = paragraphSpacing.toFloat(),
         valueDisplay = "${paragraphSpacing}dp",
         onValueChange = { onParagraphSpacingChanged(it.toInt()) },
@@ -627,7 +627,7 @@ private fun TypographySection(
 
     CompactSlider(
         icon = Icons.Default.SwapHoriz,
-        label = "Margins",
+        label = "Lề trang",
         value = horizontalMargin.toFloat(),
         valueDisplay = "${horizontalMargin}dp",
         onValueChange = { onMarginChanged(it.toInt()) },
@@ -675,7 +675,7 @@ private fun ThemeGrid(
     val dayThemes = themes.filter { !it.isDark }
     val darkThemes = themes.filter { it.isDark }
 
-    Text("Light", style = MaterialTheme.typography.labelSmall,
+    Text("Sáng", style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(bottom = 6.dp))
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -686,7 +686,7 @@ private fun ThemeGrid(
         }
     }
 
-    Text("Dark", style = MaterialTheme.typography.labelSmall,
+    Text("Tối", style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(bottom = 6.dp))
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -765,7 +765,7 @@ private fun CustomFonts(settings: ReaderSettings, onSettingsChanged: (ReaderSett
                 throw e
             } catch (e: Exception) {
                 Logger.e("ReaderFonts", "Import failed", e)
-                error = (e as? ReaderFontException)?.message ?: "Couldn't read that font."
+                error = (e as? ReaderFontException)?.message ?: "Không thể đọc tệp phông chữ đó."
             } finally {
                 importing = false
             }
@@ -786,7 +786,7 @@ private fun CustomFonts(settings: ReaderSettings, onSettingsChanged: (ReaderSett
         enabled = !importing,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(if (importing) "Adding…" else "Add font (TTF or OTF)")
+        Text(if (importing) "Đang thêm…" else "Thêm phông chữ (TTF hoặc OTF)")
     }
     error?.let {
         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -796,16 +796,16 @@ private fun CustomFonts(settings: ReaderSettings, onSettingsChanged: (ReaderSett
     toDelete?.let { font ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { Text("Remove ${font.nameWithoutExtension}?") },
+            title = { Text("Xóa ${font.nameWithoutExtension}?") },
             confirmButton = {
                 TextButton(onClick = {
                     toDelete = null
                     if (settings.customFont == font.path) onSettingsChanged(settings.copy(customFont = null))
                     forgetCustomFontFamily(font.path)
                     scope.launch { manager.delete(font) }
-                }) { Text("Remove") }
+                }) { Text("Xóa") }
             },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Hủy") } }
         )
     }
 }
@@ -845,7 +845,7 @@ private fun FontRow(
                     else MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "The quick brown fox jumps over the lazy dog",
+                    text = "Một con cáo nâu nhanh nhẹn nhảy qua chú chó lười",
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = family,
                     color = MaterialTheme.colorScheme.outline,
@@ -854,13 +854,13 @@ private fun FontRow(
             }
             if (isSelected) {
                 Icon(
-                    Icons.Default.Check, contentDescription = "Selected",
+                    Icons.Default.Check, contentDescription = "Đã chọn",
                     tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)
                 )
             }
             if (onDelete != null) {
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remove $name")
+                    Icon(Icons.Default.Delete, contentDescription = "Xóa $name")
                 }
             }
         }
@@ -1092,9 +1092,9 @@ private fun BookLanguageRow(language: String?, onPick: (String?) -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("Book language", style = MaterialTheme.typography.bodySmall)
+        Text("Ngôn ngữ sách", style = MaterialTheme.typography.bodySmall)
         Text(
-            language?.let(BookLanguages::displayName) ?: "Device language",
+            language?.let(BookLanguages::displayName) ?: "Ngôn ngữ thiết bị",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.primary
         )
@@ -1104,7 +1104,7 @@ private fun BookLanguageRow(language: String?, onPick: (String?) -> Unit) {
         val options = listOf<String?>(null) + (listOfNotNull(language) + BookLanguages.choices).distinct()
         AlertDialog(
             onDismissRequest = { picking = false },
-            title = { Text("Book language") },
+            title = { Text("Ngôn ngữ sách") },
             text = {
                 LazyColumn {
                     items(options.size) { i ->
@@ -1116,13 +1116,13 @@ private fun BookLanguageRow(language: String?, onPick: (String?) -> Unit) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(selected = tag == language, onClick = { picking = false; onPick(tag) })
-                            Text(tag?.let(BookLanguages::displayName) ?: "Device language")
+                            Text(tag?.let(BookLanguages::displayName) ?: "Ngôn ngữ thiết bị")
                         }
                     }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { picking = false }) { Text("Hủy") } }
         )
     }
 }

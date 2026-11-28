@@ -34,29 +34,27 @@ sealed interface ArchiveProblem {
 
     val title: String
         get() = when (this) {
-            NoFile -> "Where is this book's file?"
-            is FileMissing -> "Can't open this book's file"
-            is TextChanged -> "This file has changed"
+            NoFile -> "Tệp của sách này ở đâu?"
+            is FileMissing -> "Không thể mở tệp của sách này"
+            is TextChanged -> "Tệp này đã thay đổi"
         }
 
     val message: String
         get() = when (this) {
             NoFile ->
-                "The text of this book was set aside to save space, and the app " +
-                        "doesn't know which file it came from. Point to the file " +
-                        "to bring it back."
+                "Văn bản của sách này đã được lưu trữ để tiết kiệm dung lượng, nhưng ứng dụng " +
+                        "không biết tệp gốc ở đâu. Hãy chọn tệp để khôi phục lại."
             is FileMissing ->
-                "The text of this book was set aside to save space, but its file " +
-                        "can't be opened: $detail. Point to the file to bring the " +
-                        "book back."
+                "Văn bản của sách này đã được lưu trữ để tiết kiệm dung lượng, nhưng không thể " +
+                        "mở tệp gốc: $detail. Hãy chọn lại tệp để khôi phục sách."
             is TextChanged ->
-                "This file doesn't match the book you archived" +
+                "Tệp này không khớp với cuốn sách bạn đã lưu trữ" +
                         (if (fileChapters != libraryChapters) {
-                            " (it has $fileChapters chapters, the book had $libraryChapters)"
+                            " (tệp có $fileChapters chương, sách trước đó có $libraryChapters chương)"
                         } else "") +
-                        ". It may have been edited, or be a different edition. " +
-                        "Restoring it anyway can move your bookmarks, highlights " +
-                        "and reading position."
+                        ". Tệp có thể đã bị chỉnh sửa hoặc là phiên bản khác. " +
+                        "Vẫn khôi phục có thể làm lệch dấu trang, đánh dấu " +
+                        "và vị trí đọc của bạn."
         }
 
     /** Only a changed file can be accepted as is; the others need a file first. */
@@ -74,18 +72,18 @@ fun RestoreResult.toProblem(): ArchiveProblem? = when (this) {
 /** One line for a toast or snackbar after an archive attempt. */
 fun ArchiveResult.describe(title: String): String = when (this) {
     is ArchiveResult.Archived ->
-        "Archived \"$title\" — about ${formatSize(freedBytes)} freed"
-    ArchiveResult.AlreadyArchived -> "\"$title\" is already archived"
-    ArchiveResult.NotLocal -> "Only imported books can be archived"
+        "Đã lưu trữ \"$title\" — giải phóng khoảng ${formatSize(freedBytes)}"
+    ArchiveResult.AlreadyArchived -> "\"$title\" đã được lưu trữ sẵn"
+    ArchiveResult.NotLocal -> "Chỉ có thể lưu trữ sách nhập từ thiết bị"
     ArchiveResult.NoFile ->
-        "Can't archive \"$title\": the app doesn't know which file it came " +
-                "from. Import the file again to link it, then archive."
+        "Không thể lưu trữ \"$title\": ứng dụng không biết tệp gốc. " +
+                "Hãy nhập lại tệp để liên kết rồi lưu trữ."
     is ArchiveResult.FileUnavailable ->
-        "Can't archive \"$title\": $message"
+        "Không thể lưu trữ \"$title\": $message"
     ArchiveResult.FileChanged ->
-        "Can't archive \"$title\": its file no longer matches the book, " +
-                "so it couldn't be restored exactly"
-    ArchiveResult.NotFound -> "Book not found"
+        "Không thể lưu trữ \"$title\": tệp gốc không còn khớp với sách, " +
+                "nên không thể khôi phục chính xác"
+    ArchiveResult.NotFound -> "Không tìm thấy sách"
 }
 
 internal fun formatSize(bytes: Long): String = when {
@@ -123,11 +121,11 @@ fun ArchiveProblemContent(
             textAlign = TextAlign.Center
         )
         Button(onClick = onLocateFile, modifier = Modifier.fillMaxWidth()) {
-            Text("Locate file")
+            Text("Chọn tệp")
         }
         if (problem.canRestoreAnyway) {
             OutlinedButton(onClick = onRestoreAnyway, modifier = Modifier.fillMaxWidth()) {
-                Text("Restore anyway")
+                Text("Vẫn khôi phục")
             }
         }
     }
@@ -150,6 +148,6 @@ fun ArchiveProblemDialog(
             )
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Not now") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Để sau") } }
     )
 }

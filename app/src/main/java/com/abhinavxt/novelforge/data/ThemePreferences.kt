@@ -7,9 +7,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode(val label: String) {
-    SYSTEM("System"),
-    LIGHT("Light"),
-    DARK("Dark")
+    SYSTEM("Hệ thống"),
+    LIGHT("Sáng"),
+    DARK("Tối")
 }
 
 /**
@@ -25,45 +25,45 @@ enum class ThemeMode(val label: String) {
  * (background luminance decides).
  */
 enum class AppTheme(val label: String, val isDark: Boolean?) {
-    DEFAULT("Default", null),
+    DEFAULT("Mặc định", null),
 
     // ── Light palettes ───────────────────────────────────────────
-    PAPER("Paper", false),
+    PAPER("Giấy", false),
     SEPIA("Sepia", false),
     SOLARIZED_LIGHT("Solarized", false),
     EINK("E-ink", false),
 
     // ── Dark palettes ────────────────────────────────────────────
-    DARK("Dark", true),
+    DARK("Tối", true),
     AMOLED("AMOLED", true),
     NORD("Nord", true),
     DRACULA("Dracula", true),
     GRUVBOX("Gruvbox", true),
     CATPPUCCIN("Catppuccin", true),
-    NAVY("Navy", true),
-    GREY("Grey", true),
+    NAVY("Xanh đêm", true),
+    GREY("Xám", true),
 
     // ── User-defined: app background swatch + accent seed ────────
-    CUSTOM("Custom", null)
+    CUSTOM("Tùy chỉnh", null)
 }
 
 enum class ColorScheme(val label: String) {
-    DYNAMIC("Dynamic"),
-    PURPLE("Purple"),
-    BLUE("Blue"),
-    GREEN("Green"),
-    TEAL("Teal"),
-    RED("Red"),
-    ORANGE("Orange"),
-    PINK("Pink"),
-    INDIGO("Indigo"),
-    CYAN("Cyan"),
-    AMBER("Amber"),
+    DYNAMIC("Động"),
+    PURPLE("Tím"),
+    BLUE("Xanh dương"),
+    GREEN("Xanh lá"),
+    TEAL("Xanh ngọc"),
+    RED("Đỏ"),
+    ORANGE("Cam"),
+    PINK("Hồng"),
+    INDIGO("Chàm"),
+    CYAN("Lục lam"),
+    AMBER("Hổ phách"),
 
     // User-defined — light/dark schemes are derived from
     // ThemePreferences.customPrimaryColor (a seed color the user
     // picks from a swatch row), mirroring the reader's CUSTOM theme.
-    CUSTOM("Custom")
+    CUSTOM("Tùy chỉnh")
 }
 
 /**
@@ -73,7 +73,7 @@ enum class ColorScheme(val label: String) {
  * bundled .ttf files the reader already ships.
  */
 enum class AppFont(val label: String) {
-    DEFAULT("Default"),
+    DEFAULT("Mặc định"),
     LITERATA("Literata"),
     LORA("Lora"),
     MERRIWEATHER("Merriweather"),
@@ -90,8 +90,8 @@ enum class AppFont(val label: String) {
  * Persisted so the choice survives restarts.
  */
 enum class LibraryViewMode(val label: String) {
-    LIST("List"),
-    GRID("Grid")
+    LIST("Danh sách"),
+    GRID("Lưới")
 }
 
 /**
@@ -101,18 +101,18 @@ enum class LibraryViewMode(val label: String) {
 enum class LibraryCoverSize(val label: String, val minCellWidthDp: Int) {
     // On a typical phone (about 380dp of usable width) these give 4, 3
     // and 2 columns; with 90 and 120, Medium and Large both gave 2.
-    SMALL("Small", 80),
-    MEDIUM("Medium", 108),
-    LARGE("Large", 160)
+    SMALL("Nhỏ", 80),
+    MEDIUM("Vừa", 108),
+    LARGE("Lớn", 160)
 }
 
 enum class DictionaryLanguage(val code: String, val label: String) {
-    ENGLISH("en", "English"),
-    HINDI("hi", "Hindi"),
-    JAPANESE("ja", "Japanese"),
-    CHINESE("zh", "Chinese"),
-    FRENCH("fr", "French"),
-    SPANISH("es", "Spanish")
+    ENGLISH("en", "Tiếng Anh"),
+    HINDI("hi", "Tiếng Hindi"),
+    JAPANESE("ja", "Tiếng Nhật"),
+    CHINESE("zh", "Tiếng Trung"),
+    FRENCH("fr", "Tiếng Pháp"),
+    SPANISH("es", "Tiếng Tây Ban Nha")
 }
 
 class ThemePreferences(context: Context) {

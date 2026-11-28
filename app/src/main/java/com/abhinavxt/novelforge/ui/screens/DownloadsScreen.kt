@@ -86,12 +86,12 @@ fun DownloadsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Downloads") },
+                title = { Text("Tải xuống") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Go back"
+                            contentDescription = "Quay lại"
                         )
                     }
                 }
@@ -138,7 +138,7 @@ fun DownloadsScreen(
 
                         Column {
                             Text(
-                                text = "Storage Used",
+                                text = "Dung lượng đã dùng",
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
@@ -174,12 +174,12 @@ fun DownloadsScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "No downloads yet",
+                                text = "Chưa có mục tải xuống",
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Downloaded chapters will appear here",
+                                text = "Các chương đã tải sẽ hiển thị tại đây",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -209,11 +209,11 @@ fun DownloadsScreen(
     showDeleteDialog?.let { novelInfo ->
         AlertDialog(
             onDismissRequest = { showDeleteDialog = null },
-            title = { Text("Delete Downloads?") },
+            title = { Text("Xóa bản tải xuống?") },
             text = {
                 Text(
-                    "Delete all ${novelInfo.downloadedChapters} downloaded chapters " +
-                            "for \"${novelInfo.novelTitle}\"? This will free up " +
+                    "Xóa toàn bộ ${novelInfo.downloadedChapters} chương đã tải " +
+                            "của \"${novelInfo.novelTitle}\"? Thao tác này sẽ giải phóng " +
                             "${formatBytes(novelInfo.sizeBytes)}."
                 )
             },
@@ -224,12 +224,12 @@ fun DownloadsScreen(
                         showDeleteDialog = null
                     }
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text("Xóa", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = null }) {
-                    Text("Cancel")
+                    Text("Hủy")
                 }
             }
         )
@@ -247,14 +247,14 @@ private fun QueueSection(viewModel: DownloadsViewModel) {
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Queue", style = MaterialTheme.typography.titleMedium)
+            Text("Hàng đợi", style = MaterialTheme.typography.titleMedium)
             val parts = buildList {
-                if (summary.downloading > 0) add("${summary.downloading} downloading")
-                if (summary.queued > 0) add("${summary.queued} queued")
-                if (summary.failed > 0) add("${summary.failed} failed")
+                if (summary.downloading > 0) add("${summary.downloading} đang tải")
+                if (summary.queued > 0) add("${summary.queued} chờ tải")
+                if (summary.failed > 0) add("${summary.failed} lỗi")
             }
             Text(
-                text = parts.joinToString(", ") + if (summary.paused) " (paused)" else "",
+                text = parts.joinToString(", ") + if (summary.paused) " (đã tạm dừng)" else "",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -262,11 +262,11 @@ private fun QueueSection(viewModel: DownloadsViewModel) {
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (summary.paused) {
-                    OutlinedButton(onClick = { viewModel.resumeQueue() }) { Text("Resume") }
+                    OutlinedButton(onClick = { viewModel.resumeQueue() }) { Text("Tiếp tục") }
                 } else if (summary.pending > 0) {
-                    OutlinedButton(onClick = { viewModel.pauseQueue() }) { Text("Pause") }
+                    OutlinedButton(onClick = { viewModel.pauseQueue() }) { Text("Tạm dừng") }
                 }
-                OutlinedButton(onClick = { viewModel.cancelQueue() }) { Text("Cancel all") }
+                OutlinedButton(onClick = { viewModel.cancelQueue() }) { Text("Hủy tất cả") }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -318,7 +318,7 @@ private fun QueueRow(
             )
             if (row.status == DownloadQueueStatus.FAILED) {
                 Text(
-                    text = "Failed: ${row.error ?: "unknown error"}",
+                    text = "Lỗi: ${row.error ?: "lỗi không xác định"}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     maxLines = 1,
@@ -330,17 +330,17 @@ private fun QueueRow(
             DownloadQueueStatus.DOWNLOADING ->
                 // A spinning indicator is an animation; e-ink shows the word instead.
                 if (eink) {
-                    Text("Downloading", style = MaterialTheme.typography.bodySmall)
+                    Text("Đang tải", style = MaterialTheme.typography.bodySmall)
                 } else {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 }
             DownloadQueueStatus.FAILED ->
                 IconButton(onClick = onRetry) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Retry failed downloads")
+                    Icon(Icons.Default.Refresh, contentDescription = "Thử tải lại các mục lỗi")
                 }
             else ->
                 IconButton(onClick = onRemove) {
-                    Icon(Icons.Default.Close, contentDescription = "Remove from queue")
+                    Icon(Icons.Default.Close, contentDescription = "Xóa khỏi hàng đợi")
                 }
         }
     }
@@ -399,7 +399,7 @@ private fun DownloadedNovelItem(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "${novelInfo.downloadedChapters} of ${novelInfo.totalChapters} chapters",
+                    text = "${novelInfo.downloadedChapters}/${novelInfo.totalChapters} chương",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -415,7 +415,7 @@ private fun DownloadedNovelItem(
             IconButton(onClick = onDeleteClick) {
                 Icon(
                     imageVector = Icons.Default.Delete,
-                    contentDescription = "Delete downloads",
+                    contentDescription = "Xóa bản tải xuống",
                     tint = MaterialTheme.colorScheme.error
                 )
             }

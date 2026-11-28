@@ -98,24 +98,24 @@ fun YearInReviewCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Year in review", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Nhìn lại một năm", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 YearArrows(state.years, index, review.year, onSelectYear)
             }
 
             if (review.isEmpty) {
                 Text(
-                    "No reading in ${review.year} yet.",
+                    "Chưa có lịch sử đọc trong năm ${review.year}.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    CardStat(yirDuration(review.totalTimeMs), "read")
-                    CardStat(yirCount(review.totalWords), "words")
-                    CardStat(review.chapters.toString(), "chapters")
+                    CardStat(yirDuration(review.totalTimeMs), "đã đọc")
+                    CardStat(yirCount(review.totalWords), "từ")
+                    CardStat(review.chapters.toString(), "chương")
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onView) { Text("View") }
+                    TextButton(onClick = onView) { Text("Xem chi tiết") }
                 }
             }
         }
@@ -172,10 +172,10 @@ fun YearInReviewPage(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Year in review") },
+                title = { Text("Nhìn lại một năm") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                     }
                 },
                 actions = {
@@ -192,19 +192,19 @@ fun YearInReviewPage(
                                     if (file != null) {
                                         StatsShareExporter.share(
                                             context, file,
-                                            shareText = "My ${review.year} in books, on NovelForge"
+                                            shareText = "Hành trình đọc truyện năm ${review.year} của tôi trên NovelForge"
                                         )
                                     } else {
                                         Toast.makeText(
                                             context,
-                                            "Couldn't create share image — try again",
+                                            "Không thể tạo ảnh chia sẻ — hãy thử lại",
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }
                                     sharing = false
                                 }
                             }
-                        ) { Icon(Icons.Default.Share, contentDescription = "Share year in review") }
+                        ) { Icon(Icons.Default.Share, contentDescription = "Chia sẻ tổng kết năm") }
                     }
                 }
             )
@@ -225,7 +225,7 @@ fun YearInReviewPage(
 
             if (review.isEmpty) {
                 Text(
-                    "No reading in ${review.year} yet.",
+                    "Chưa có lịch sử đọc trong năm ${review.year}.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -244,13 +244,13 @@ fun YearInReviewPage(
                     maxLines = 1
                 )
                 Text(
-                    "of reading in ${review.year}",
+                    "thời gian đọc trong năm ${review.year}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            Text("By month", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Theo tháng", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             MonthBars(
                 values = review.monthTimeMs,
                 barColor = if (eink) Color.Black else MaterialTheme.colorScheme.primary,
@@ -260,19 +260,19 @@ fun YearInReviewPage(
             )
 
             if (state.books.isNotEmpty()) {
-                Text("Most read", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Đọc nhiều nhất", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 state.books.forEachIndexed { i, book -> TopBookRow(i + 1, book) }
             }
 
             val busiestDay = review.busiestDay
             val tiles = buildList {
-                add("Words" to yirCount(review.totalWords))
-                add("Chapters" to review.chapters.toString())
-                add("Days read" to review.daysRead.toString())
-                add("Longest streak" to "${review.longestStreak} ${if (review.longestStreak == 1) "day" else "days"}")
-                review.busiestMonth?.let { add("Busiest month" to monthName(it)) }
-                if (busiestDay != null) add("Busiest day" to "${yirDay(busiestDay)} · ${yirDuration(busiestDay.timeMs)}")
-                add("Books read" to review.booksRead.toString())
+                add("Số từ" to yirCount(review.totalWords))
+                add("Số chương" to review.chapters.toString())
+                add("Số ngày đọc" to review.daysRead.toString())
+                add("Chuỗi dài nhất" to "${review.longestStreak} ngày")
+                review.busiestMonth?.let { add("Tháng đọc nhiều" to monthName(it)) }
+                if (busiestDay != null) add("Ngày đọc nhiều" to "${yirDay(busiestDay)} · ${yirDuration(busiestDay.timeMs)}")
+                add("Số truyện đã đọc" to review.booksRead.toString())
             }
             tiles.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -338,7 +338,7 @@ private fun TopBookRow(rank: Int, book: YearBook) {
                 maxLines = 2, overflow = TextOverflow.Ellipsis
             )
             Text(
-                "${yirDuration(book.timeMs)} · ${book.chapters} ${if (book.chapters == 1) "chapter" else "chapters"}",
+                "${yirDuration(book.timeMs)} · ${book.chapters} chương",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -407,7 +407,7 @@ fun YearInReviewShareCard(review: YearInReview, books: List<YearBook>) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(0.8f))
             Text(
-                "My ${review.year} in books", color = label, fontSize = 20.sp,
+                "Năm ${review.year} của tôi qua trang sách", color = label, fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false
             )
             Spacer(Modifier.height(6.dp))
@@ -418,9 +418,9 @@ fun YearInReviewShareCard(review: YearInReview, books: List<YearBook>) {
             Spacer(Modifier.height(28.dp))
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                ShareStat(yirCount(review.totalWords), "words", label)
-                ShareStat(review.chapters.toString(), "chapters", label)
-                ShareStat(review.daysRead.toString(), "days", label)
+                ShareStat(yirCount(review.totalWords), "từ", label)
+                ShareStat(review.chapters.toString(), "chương", label)
+                ShareStat(review.daysRead.toString(), "ngày", label)
             }
 
             Spacer(Modifier.height(32.dp))
@@ -434,7 +434,7 @@ fun YearInReviewShareCard(review: YearInReview, books: List<YearBook>) {
 
             if (books.isNotEmpty()) {
                 Spacer(Modifier.height(32.dp))
-                Text("Most read", color = label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Đọc nhiều nhất", color = label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 books.forEachIndexed { i, b ->
                     Text(

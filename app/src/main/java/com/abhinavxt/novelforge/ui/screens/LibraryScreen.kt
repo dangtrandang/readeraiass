@@ -260,7 +260,7 @@ fun LibraryScreen(
                     if (result is AnnotationExporter.ExportResult.Empty) {
                         Toast.makeText(
                             exportContext,
-                            "No highlights or notes in \"${novel.title}\" yet",
+                            "Chưa có ghi chú đoạn hay ghi chú nào trong \"${novel.title}\"",
                             Toast.LENGTH_SHORT
                         ).show()
                     } else if (result is AnnotationExporter.ExportResult.Error) {
@@ -270,7 +270,7 @@ fun LibraryScreen(
             },
             onExportEpub = {
                 optionsNovel = null
-                Toast.makeText(exportContext, "Exporting EPUB…", Toast.LENGTH_SHORT).show()
+                Toast.makeText(exportContext, "Đang xuất EPUB…", Toast.LENGTH_SHORT).show()
                 exportScope.launch {
                     // An archived book has no stored text to export; bring
                     // it back first. On failure the restore prompt is up.
@@ -284,7 +284,7 @@ fun LibraryScreen(
                     when (result) {
                         is EpubExporter.ExportResult.Empty -> Toast.makeText(
                             exportContext,
-                            "No downloaded chapters in \"${novel.title}\" — download some first",
+                            "Chưa có chương nào được tải trong \"${novel.title}\" — hãy tải trước",
                             Toast.LENGTH_SHORT
                         ).show()
                         is EpubExporter.ExportResult.Error -> Toast.makeText(
@@ -337,18 +337,18 @@ fun LibraryScreen(
     removeNovel?.let { novel ->
         AlertDialog(
             onDismissRequest = { removeNovel = null },
-            title = { Text("Remove from library?") },
-            text = { Text("\"${novel.title}\" will be removed from your library.") },
+            title = { Text("Xóa khỏi thư viện?") },
+            text = { Text("\"${novel.title}\" sẽ bị xóa khỏi thư viện của bạn.") },
             confirmButton = {
                 TextButton(
                     onClick = {
                         viewModel.removeFromLibrary(novel.id)
                         removeNovel = null
                     }
-                ) { Text("Remove") }
+                ) { Text("Xóa") }
             },
             dismissButton = {
-                TextButton(onClick = { removeNovel = null }) { Text("Cancel") }
+                TextButton(onClick = { removeNovel = null }) { Text("Hủy") }
             }
         )
     }
@@ -418,7 +418,7 @@ fun LibraryScreen(
         when (val state = importState) {
             is ImportState.Success -> {
                 snackbarHostState.showSnackbar(
-                    message = "Imported \"${state.title}\" (${state.chapterCount} chapters)",
+                    message = "Đã nhập \"${state.title}\" (${state.chapterCount} chương)",
                     duration = SnackbarDuration.Short
                 )
                 viewModel.clearImportState()
@@ -432,31 +432,30 @@ fun LibraryScreen(
             }
             is ImportState.AlreadyInLibrary -> {
                 snackbarHostState.showSnackbar(
-                    message = "Already in your library as \"${state.existingTitle}\"",
+                    message = "Đã có trong thư viện với tên \"${state.existingTitle}\"",
                     duration = SnackbarDuration.Short
                 )
                 viewModel.clearImportState()
             }
             is ImportState.BatchDone -> {
-                val books = if (state.imported == 1) "book" else "books"
+                val books = "truyện"
                 // Duplicates are reported, never buried, but they read as
                 // part of a successful run rather than as failures — the
                 // import did the right thing by skipping them.
                 val dupeNote = when (state.duplicates) {
                     0 -> ""
-                    1 -> " · 1 already in your library"
-                    else -> " · ${state.duplicates} already in your library"
+                    else -> " · ${state.duplicates} đã có trong thư viện"
                 }
                 val message = when {
                     state.imported == 0 && state.failed == 0 && state.duplicates > 0 ->
-                        "Nothing new — ${state.duplicates} already in your library"
+                        "Không có truyện mới — ${state.duplicates} đã có trong thư viện"
                     state.imported == 0 && state.failed == 0 ->
-                        "Nothing new — everything in the folder is already here"
-                    state.failed == 0 -> "Imported ${state.imported} $books$dupeNote"
+                        "Không có truyện mới — tất cả trong thư mục đã được nhập"
+                    state.failed == 0 -> "Đã nhập ${state.imported} $books$dupeNote"
                     state.imported == 0 -> state.firstError
-                        ?: "None of the ${state.failed} files could be imported"
-                    else -> "Imported ${state.imported} $books$dupeNote · " +
-                            "${state.failed} failed (${state.firstError})"
+                        ?: "Không thể nhập ${state.failed} tệp nào"
+                    else -> "Đã nhập ${state.imported} $books$dupeNote · " +
+                            "${state.failed} lỗi (${state.firstError})"
                 }
                 snackbarHostState.showSnackbar(
                     message = message,
@@ -489,7 +488,7 @@ fun LibraryScreen(
                 FloatingActionButton(onClick = { addMenuExpanded = true }) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = "Add to library"
+                        contentDescription = "Thêm vào thư viện"
                     )
                 }
                 DropdownMenu(
@@ -497,7 +496,7 @@ fun LibraryScreen(
                     onDismissRequest = { addMenuExpanded = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Import book files") },
+                        text = { Text("Nhập tệp sách") },
                         leadingIcon = {
                             Icon(Icons.Default.FileOpen, contentDescription = null)
                         },
@@ -509,8 +508,8 @@ fun LibraryScreen(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                if (libraryFolderUri == null) "Choose library folder"
-                                else "Scan library folder"
+                                if (libraryFolderUri == null) "Chọn thư mục thư viện"
+                                else "Quét thư mục thư viện"
                             )
                         },
                         leadingIcon = {
@@ -531,10 +530,7 @@ fun LibraryScreen(
                     if (removedCount > 0) {
                         DropdownMenuItem(
                             text = {
-                                Text(
-                                    if (removedCount == 1) "Re-import 1 removed book"
-                                    else "Re-import $removedCount removed books"
-                                )
+                                Text("Nhập lại $removedCount truyện đã xóa")
                             },
                             leadingIcon = {
                                 Icon(Icons.Default.Restore, contentDescription = null)
@@ -546,7 +542,7 @@ fun LibraryScreen(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Search Anna's Archive") },
+                        text = { Text("Tìm trên Anna's Archive") },
                         leadingIcon = {
                             Icon(Icons.Default.TravelExplore, contentDescription = null)
                         },
@@ -556,7 +552,7 @@ fun LibraryScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Browse book catalogs") },
+                        text = { Text("Duyệt danh mục sách") },
                         leadingIcon = {
                             Icon(Icons.AutoMirrored.Filled.LibraryBooks, contentDescription = null)
                         },
@@ -566,7 +562,7 @@ fun LibraryScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Save a web page") },
+                        text = { Text("Lưu trang web") },
                         leadingIcon = {
                             Icon(Icons.Default.Link, contentDescription = null)
                         },
@@ -576,7 +572,7 @@ fun LibraryScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Open Web Browser") },
+                        text = { Text("Mở trình duyệt web") },
                         leadingIcon = {
                             Icon(Icons.Default.Public, contentDescription = null)
                         },
@@ -623,7 +619,7 @@ fun LibraryScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "My Library",
+                            text = "Thư viện",
                             style = MaterialTheme.typography.headlineMedium
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -633,19 +629,19 @@ fun LibraryScreen(
                             IconButton(onClick = onTextSearchClick) {
                                 Icon(
                                     imageVector = Icons.Default.ManageSearch,
-                                    contentDescription = "Search in books"
+                                    contentDescription = "Tìm trong truyện"
                                 )
                             }
                             IconButton(onClick = onHighlightsClick) {
                                 Icon(
                                     imageVector = Icons.Default.FormatQuote,
-                                    contentDescription = "All highlights"
+                                    contentDescription = "Tất cả ghi chú đoạn"
                                 )
                             }
                             IconButton(onClick = onVocabularyClick) {
                                 Icon(
                                     imageVector = Icons.Default.Translate,
-                                    contentDescription = "Vocabulary"
+                                    contentDescription = "Từ vựng"
                                 )
                             }
                             IconButton(
@@ -664,9 +660,9 @@ fun LibraryScreen(
                                         Icons.AutoMirrored.Filled.ViewList
                                     },
                                     contentDescription = if (viewMode == LibraryViewMode.LIST) {
-                                        "Switch to grid view"
+                                        "Chuyển sang dạng lưới"
                                     } else {
-                                        "Switch to list view"
+                                        "Chuyển sang dạng danh sách"
                                     }
                                 )
                             }
@@ -680,11 +676,11 @@ fun LibraryScreen(
                         value = searchQuery,
                         onValueChange = { viewModel.onSearchQueryChange(it) },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Search your library...") },
+                        placeholder = { Text("Tìm trong thư viện...") },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Search,
-                                contentDescription = "Search"
+                                contentDescription = "Tìm kiếm"
                             )
                         },
                         trailingIcon = {
@@ -692,7 +688,7 @@ fun LibraryScreen(
                                 IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
                                     Icon(
                                         imageVector = Icons.Default.Clear,
-                                        contentDescription = "Clear search"
+                                        contentDescription = "Xóa tìm kiếm"
                                     )
                                 }
                             }
@@ -713,7 +709,7 @@ fun LibraryScreen(
                             FilterChip(
                                 selected = selectedCategoryId == null,
                                 onClick = { viewModel.setCategoryFilter(null) },
-                                label = { Text("All") }
+                                label = { Text("Tất cả") }
                             )
                             categories.forEach { category ->
                                 FilterChip(
@@ -732,7 +728,7 @@ fun LibraryScreen(
                         }
                         AssistChip(
                             onClick = { showManageCategories = true },
-                            label = { Text(if (categories.isEmpty()) "Add categories" else "Edit") },
+                            label = { Text(if (categories.isEmpty()) "Thêm danh mục" else "Sửa") },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Default.Add,
@@ -786,7 +782,7 @@ fun LibraryScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Sort:",
+                            text = "Sắp xếp:",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -816,7 +812,7 @@ fun LibraryScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Covers:",
+                                text = "Cỡ bìa:",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -849,8 +845,8 @@ fun LibraryScreen(
                             if (searchQuery.isNotBlank()) {
                                 EmptyFilterState(
                                     icon = Icons.Default.Search,
-                                    title = "No matches",
-                                    subtitle = "Nothing in your library matches \"${searchQuery.trim()}\""
+                                    title = "Không có kết quả",
+                                    subtitle = "Không có truyện nào khớp với \"${searchQuery.trim()}\""
                                 )
                             } else when (currentFilter) {
                                 LibraryFilter.ALL -> {
@@ -865,22 +861,22 @@ fun LibraryScreen(
                                 LibraryFilter.DOWNLOADED -> {
                                     EmptyFilterState(
                                         icon = Icons.Default.Download,
-                                        title = "No downloaded novels",
-                                        subtitle = "Download chapters from a novel to read offline"
+                                        title = "Chưa có truyện đã tải",
+                                        subtitle = "Tải chương của truyện để đọc ngoại tuyến"
                                     )
                                 }
                                 LibraryFilter.READING -> {
                                     EmptyFilterState(
                                         icon = Icons.Default.MenuBook,
-                                        title = "No novels in progress",
-                                        subtitle = "Start reading a novel to see it here"
+                                        title = "Chưa có truyện đang đọc",
+                                        subtitle = "Bắt đầu đọc một truyện để hiển thị tại đây"
                                     )
                                 }
                                 else -> {
                                     EmptyFilterState(
                                         icon = Icons.Default.MenuBook,
-                                        title = "Nothing marked ${currentFilter.displayName.lowercase()}",
-                                        subtitle = "Long-press a novel and choose Set status"
+                                        title = "Chưa có truyện nào ở mục ${currentFilter.displayName.lowercase()}",
+                                        subtitle = "Nhấn giữ một truyện và chọn Đặt trạng thái"
                                     )
                                 }
                             }
@@ -987,11 +983,11 @@ fun LibraryScreen(
                             Text(
                                 text = when (busyState) {
                                     is ImportState.Scanning ->
-                                        "Scanning library folder..."
+                                        "Đang quét thư mục thư viện..."
                                     is ImportState.ImportingBatch ->
-                                        "Importing ${busyState.completed + 1} " +
-                                                "of ${busyState.total}..."
-                                    else -> "Importing..."
+                                        "Đang nhập ${busyState.completed + 1}/" +
+                                                "${busyState.total}..."
+                                    else -> "Đang nhập..."
                                 },
                                 style = MaterialTheme.typography.bodyLarge
                             )
@@ -1018,13 +1014,13 @@ private fun EmptyLibraryState(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Your library is empty",
+            text = "Thư viện trống",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.outline
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Browse novels online or import EPUB files",
+            text = "Khám phá truyện trực tuyến hoặc nhập tệp EPUB",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.outline
         )
@@ -1036,7 +1032,7 @@ private fun EmptyLibraryState(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Import a book")
+            Text("Nhập sách")
         }
     }
 }
@@ -1189,7 +1185,7 @@ private fun LibraryNovelItem(
                 if (imageModel != null) {
                     AsyncImage(
                         model = imageModel,
-                        contentDescription = "Cover of ${novel.title}",
+                        contentDescription = "Ảnh bìa của ${novel.title}",
                         modifier = Modifier.size(48.dp, 64.dp),
                         contentScale = ContentScale.Crop
                     )
@@ -1253,7 +1249,7 @@ private fun LibraryNovelItem(
                             shape = MaterialTheme.shapes.extraSmall
                         ) {
                             Text(
-                                text = "Local",
+                                text = "Nội bộ",
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -1279,7 +1275,7 @@ private fun LibraryNovelItem(
                             FinishedBadge(size = 14.dp)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Finished",
+                                text = "Đã đọc xong",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -1306,7 +1302,7 @@ private fun LibraryNovelItem(
             IconButton(onClick = onRemove) {
                 Icon(
                     imageVector = Icons.Default.Delete,
-                    contentDescription = "Remove from library",
+                    contentDescription = "Xóa khỏi thư viện",
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -1325,7 +1321,7 @@ private fun ArchivedBadge(modifier: Modifier = Modifier) {
         shape = MaterialTheme.shapes.extraSmall
     ) {
         Text(
-            text = "Archived",
+            text = "Đã lưu trữ",
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -1369,25 +1365,25 @@ private fun NovelOptionsDialog(
                 TextButton(
                     onClick = onEditCategories,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Edit categories") }
+                ) { Text("Sửa danh mục") }
                 TextButton(
                     onClick = onSetStatus,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Set status") }
+                ) { Text("Đặt trạng thái") }
                 if (onMigrate != null) {
                     TextButton(
                         onClick = onMigrate,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Move to another source") }
+                    ) { Text("Chuyển sang nguồn khác") }
                 }
                 TextButton(
                     onClick = onExportAnnotations,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Export highlights & notes") }
+                ) { Text("Xuất ghi chú đoạn & ghi chú") }
                 TextButton(
                     onClick = onExportEpub,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Export as EPUB") }
+                ) { Text("Xuất tệp EPUB") }
                 // Only imported books: an online book frees space by
                 // deleting its downloads, which it can fetch again.
                 if (novel.source == "local") {
@@ -1395,12 +1391,12 @@ private fun NovelOptionsDialog(
                         TextButton(
                             onClick = onRestore,
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Restore from file") }
+                        ) { Text("Khôi phục từ tệp") }
                     } else {
                         TextButton(
                             onClick = onArchive,
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Archive (free up space)") }
+                        ) { Text("Lưu trữ (giải phóng dung lượng)") }
                     }
                 }
                 TextButton(
@@ -1408,7 +1404,7 @@ private fun NovelOptionsDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Remove from library",
+                        text = "Xóa khỏi thư viện",
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -1416,7 +1412,7 @@ private fun NovelOptionsDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Hủy") }
         }
     )
 }
@@ -1430,7 +1426,7 @@ private fun ReadingStatusDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Status") },
+        title = { Text("Trạng thái") },
         text = {
             Column {
                 (listOf<ReadingStatus?>(null) + ReadingStatus.entries).forEach { status ->
@@ -1442,13 +1438,13 @@ private fun ReadingStatusDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(selected = status == current, onClick = { onPick(status) })
-                        Text(status?.displayName ?: "None")
+                        Text(status?.displayName ?: "Không có")
                     }
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Hủy") } }
     )
 }
 
@@ -1469,12 +1465,12 @@ private fun CategoryAssignDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Set categories") },
+        title = { Text("Chọn danh mục") },
         text = {
             Column {
                 if (categories.isEmpty()) {
                     Text(
-                        text = "No categories yet. Create one first.",
+                        text = "Chưa có danh mục nào. Hãy tạo mới trước.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -1507,7 +1503,7 @@ private fun CategoryAssignDialog(
                     }
                 }
                 TextButton(onClick = onManageCategories) {
-                    Text("Manage categories…")
+                    Text("Quản lý danh mục…")
                 }
             }
         },
@@ -1515,10 +1511,10 @@ private fun CategoryAssignDialog(
             TextButton(
                 onClick = { onSave(selected) },
                 enabled = categories.isNotEmpty()
-            ) { Text("Save") }
+            ) { Text("Lưu") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Hủy") }
         }
     )
 }
@@ -1538,7 +1534,7 @@ private fun ManageCategoriesDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Categories") },
+        title = { Text("Danh mục") },
         text = {
             Column {
                 categories.forEach { category ->
@@ -1557,7 +1553,7 @@ private fun ManageCategoriesDialog(
                         IconButton(onClick = { onDelete(category.id) }) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
-                                contentDescription = "Delete ${category.name}",
+                                contentDescription = "Xóa ${category.name}",
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -1565,7 +1561,7 @@ private fun ManageCategoriesDialog(
                 }
                 if (categories.isEmpty()) {
                     Text(
-                        text = "No categories yet",
+                        text = "Chưa có danh mục nào",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -1581,7 +1577,7 @@ private fun ManageCategoriesDialog(
                         value = newName,
                         onValueChange = { newName = it },
                         modifier = Modifier.weight(1f),
-                        placeholder = { Text("New category") },
+                        placeholder = { Text("Danh mục mới") },
                         singleLine = true
                     )
                     TextButton(
@@ -1590,12 +1586,12 @@ private fun ManageCategoriesDialog(
                             newName = ""
                         },
                         enabled = newName.isNotBlank()
-                    ) { Text("Add") }
+                    ) { Text("Thêm") }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Done") }
+            TextButton(onClick = onDismiss) { Text("Xong") }
         }
     )
 }
@@ -1624,12 +1620,12 @@ private fun SaveWebPageDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Save a web page") },
+        title = { Text("Lưu trang web") },
         text = {
             Column {
                 Text(
-                    text = "Paste a link and NovelForge will pull out the " +
-                            "readable text and add it to your library.",
+                    text = "Dán liên kết để NovelForge trích xuất nội dung " +
+                            "và thêm vào thư viện của bạn.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1637,7 +1633,7 @@ private fun SaveWebPageDialog(
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("Page address") },
+                    label = { Text("Địa chỉ trang web") },
                     placeholder = { Text("https://…") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -1649,11 +1645,11 @@ private fun SaveWebPageDialog(
                 onClick = { onConfirm(url.trim()) },
                 enabled = looksLikeUrl(url.trim())
             ) {
-                Text("Save")
+                Text("Lưu")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Hủy") }
         }
     )
 }

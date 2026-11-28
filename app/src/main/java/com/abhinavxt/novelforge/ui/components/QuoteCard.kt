@@ -47,9 +47,9 @@ import kotlinx.coroutines.launch
 
 /** The look of a shared quote card. */
 enum class QuoteCardStyle(val label: String) {
-    PAPER("Paper"),
-    NIGHT("Night"),
-    ACCENT("Accent")
+    PAPER("Giấy"),
+    NIGHT("Đêm"),
+    ACCENT("Màu nhấn")
 }
 
 /** A quote ready to draw: the (possibly truncated) text and the type size that fits it. */
@@ -241,10 +241,10 @@ private fun QuoteCardSheetContent(
                         QuoteCardExporter.share(context, file)
                         onDismiss()
                     } else {
-                        Toast.makeText(context, "Couldn't create the image, try again", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Không thể tạo ảnh, hãy thử lại", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
-        ) { Text("Share") }
+        ) { Text("Chia sẻ") }
     }
 }
