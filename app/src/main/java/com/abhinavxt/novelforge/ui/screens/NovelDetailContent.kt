@@ -107,6 +107,9 @@ internal fun NovelDetailContent(
     onDownloadAll: () -> Unit,
     onDownloadNext: (count: Int?) -> Unit,
     onDownloadRange: (fromChapter: Int, toChapter: Int) -> Unit,
+    onPauseDownload: () -> Unit = {},
+    onResumeDownload: () -> Unit = {},
+    onCancelDownload: () -> Unit = {},
     onDeleteBookmark: (Long) -> Unit,
     onUpdateBookmarkNote: (Long, String?) -> Unit,
     onBookmarkClick: (BookmarkEntity) -> Unit,
@@ -216,7 +219,11 @@ internal fun NovelDetailContent(
                     }
                 },
                 onDownloadAll = onDownloadAll,
-                onDownloadNext = onDownloadNext
+                onDownloadNext = onDownloadNext,
+                onOpenDownloadRange = { showDownloadRangeDialog = true },
+                onPauseDownload = onPauseDownload,
+                onResumeDownload = onResumeDownload,
+                onCancelDownload = onCancelDownload
             )
         }
 

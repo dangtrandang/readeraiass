@@ -228,7 +228,8 @@ class AiContainer(
             dao = storage.database.translationDao(),
             settings = translationSettings,
             versionStore = storage.chapterVersionStore,
-            memoryStore = novelMemoryStore
+            memoryStore = novelMemoryStore,
+            chapterFetcher = storage.repository::getChapterContent
         )
     }
 

@@ -113,6 +113,8 @@ fun ReaderScreen(
             onChanged = { viewModel.reloadChapter() },
             onDismiss = { showTranslation = false },
             currentChapterId = activeChapterForSheet?.chapterId,
+            isCurrentChapterTranslated = activeChapterForSheet?.activeVersionKind == com.abhinavxt.novelforge.data.storage.ChapterVersionKind.TRANSLATED,
+            onEnsurePrepared = { viewModel.ensureSavedForTranslation() },
             onRetranslateCurrentChapter = {
                 viewModel.retranslateCurrentChapter { ttsManager.stop() }
             }
@@ -380,9 +382,10 @@ fun ReaderScreen(
                         else textReplacements?.update(id, ruleNovelId, find, replace)
                     }
                 },
-                onSyncReplacementToGlossary = if (app != null && isInLibrary) {
+                onSyncReplacementToGlossary = if (app != null) {
                     { find, replace ->
                         scope.launch {
+                            viewModel.ensureSavedForTranslation()
                             app.translations.saveTerm(
                                 com.abhinavxt.novelforge.data.database.GlossaryTermEntity(
                                     novelId = novelId,
@@ -394,7 +397,10 @@ fun ReaderScreen(
                     }
                 } else null,
                 onDeleteReplacement = { id -> scope.launch { textReplacements?.delete(id) } },
-                onOpenTranslation = { showTranslation = true }.takeIf { app != null && isInLibrary }
+                onOpenTranslation = { showTranslation = true }.takeIf { app != null },
+                onRetranslateChapter = if (app != null) {
+                    { viewModel.retranslateCurrentChapter { ttsManager.stop() } }
+                } else null
             )
         }
     }

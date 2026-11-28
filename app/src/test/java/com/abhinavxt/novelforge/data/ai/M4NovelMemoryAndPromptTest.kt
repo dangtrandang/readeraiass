@@ -293,4 +293,45 @@ class M4NovelMemoryAndPromptTest {
         assertEquals("Hạ Kiều Nữ Vương mỉm cười.", manager.translateChapter("n4", "c1", "贺乔笑了。"))
         assertEquals(3, aiCalls)
     }
+
+    @Test
+    fun translateChapterRange_fetchesUndownloadedInRangeOnly_andSkipsOutsideRange() = runBlocking {
+        db.novelDao().insertNovel(
+            NovelEntity("n5", "Book 5", "", null, "", "src", "", 3, translate = true)
+        )
+        db.chapterDao().insertChapters(
+            listOf(
+                ChapterEntity("n5_c1", "n5", 1, "Ch 1", "https://ex/1"),
+                ChapterEntity("n5_c2", "n5", 2, "Ch 2", "https://ex/2"),
+                ChapterEntity("n5_c3", "n5", 3, "Ch 3", "https://ex/3")
+            )
+        )
+
+        val fetchedIds = mutableListOf<String>()
+        val manager = TranslationManager(
+            dao = db.translationDao(),
+            settings = null,
+            versionStore = versionStore,
+            memoryStore = memoryStore,
+            chapterFetcher = { _, chId, _ ->
+                fetchedIds += chId
+                "Raw content for $chId"
+            }
+        ) { _, _ ->
+            ChapterTranslator { paragraphs, _ ->
+                TranslationText.Reply(paragraphs.map { "VN: $it" }, emptyList())
+            } to TranslationManager.ENGINE_AI
+        }
+
+        manager.translateChapterRange("n5", fromChapter = 1, toChapter = 2, forceRetranslate = false)
+        // Wait briefly for IO coroutine to finish the 2 in-memory translations
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (manager.bulk.value?.running != false && System.currentTimeMillis() < deadline) {
+            kotlinx.coroutines.delay(20)
+        }
+
+        assertEquals(listOf("n5_c1", "n5_c2"), fetchedIds)
+        assertEquals(2, manager.translatedChaptersCount("n5"))
+        assertEquals("VN: Raw content for n5_c2", versionStore.resolveActive("n5_c2")!!.content)
+    }
 }

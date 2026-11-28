@@ -35,7 +35,7 @@ internal fun DownloadRangeDialog(
     description: String = "Tải một khoảng chương (1–$totalChapters). Các chương đã tải sẽ được bỏ qua."
 ) {
     var fromText by remember { mutableStateOf("1") }
-    var toText by remember { mutableStateOf(totalChapters.toString()) }
+    var toText by remember { mutableStateOf(minOf(totalChapters, 20).coerceAtLeast(1).toString()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,

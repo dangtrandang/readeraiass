@@ -18,11 +18,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LibraryAdd
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,6 +34,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -76,7 +80,11 @@ internal fun NovelHeader(
     onToggleLibrary: () -> Unit,
     onStartReading: () -> Unit,
     onDownloadAll: () -> Unit,
-    onDownloadNext: (count: Int?) -> Unit
+    onDownloadNext: (count: Int?) -> Unit,
+    onOpenDownloadRange: () -> Unit = {},
+    onPauseDownload: () -> Unit = {},
+    onResumeDownload: () -> Unit = {},
+    onCancelDownload: () -> Unit = {}
 ) {
     // Resolve cover URL vs local file path
     // Local copy: the model lives in :source-api, so no smart cast.
@@ -321,81 +329,187 @@ internal fun NovelHeader(
                 }
             }
 
-            // Download button — only for online novels
+            // Download controls — only for online novels
             if (!isLocalNovel && AppConfig.ONLINE_SOURCES_ENABLED) {
                 Spacer(modifier = Modifier.height(8.dp))
 
-                val isDownloading = downloadState?.novelId == novel.id && downloadState.isDownloading
+                val hasActiveQueue = downloadState?.novelId == novel.id && (downloadState.totalChapters > 0)
+                val isDownloading = hasActiveQueue && downloadState?.isDownloading == true
+                val isPaused = hasActiveQueue && downloadState?.isDownloading == false
                 val downloadedCount = novel.chapters.count { it.isDownloaded }
                 val totalCount = novel.chapters.size
+                val remainingCount = (totalCount - downloadedCount).coerceAtLeast(0)
                 val allDownloaded = downloadedCount == totalCount && totalCount > 0
 
                 var menuOpen by remember { mutableStateOf(false) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(
-                    onClick = onDownloadAll,
-                    enabled = !isDownloading && !allDownloaded && novel.chapters.isNotEmpty(),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    if (isDownloading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Đang tải ${downloadState?.downloadedChapters}/${downloadState?.totalChapters}")
-                    } else if (allDownloaded) {
-                        Icon(
-                            imageVector = Icons.Default.DownloadDone,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Đã tải tất cả")
-                    } else if (downloadedCount > 0) {
-                        Icon(
-                            imageVector = Icons.Default.Download,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Tải phần còn lại (${totalCount - downloadedCount})")
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Download,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Tải tất cả ($totalCount)")
-                    }
-                }
+                var confirmDownloadAll by remember { mutableStateOf(false) }
 
-                // How much to download: the next few unread chapters, or everything left
-                Box {
-                    IconButton(
-                        onClick = { menuOpen = true },
-                        enabled = !allDownloaded && novel.chapters.isNotEmpty()
+                if (hasActiveQueue && downloadState != null) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Tùy chọn tải xuống")
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (isDownloading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (isPaused)
+                                            "Đã tạm dừng tải (${downloadState.downloadedChapters}/${downloadState.totalChapters})"
+                                        else
+                                            "Đang tải ${downloadState.downloadedChapters}/${downloadState.totalChapters} chương",
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                    downloadState.currentChapter?.takeIf { it.isNotBlank() && isDownloading }?.let { chTitle ->
+                                        Text(
+                                            text = chTitle,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                            LinearProgressIndicator(
+                                progress = {
+                                    if (downloadState.totalChapters <= 0) 0f
+                                    else downloadState.downloadedChapters.toFloat() / downloadState.totalChapters
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                OutlinedButton(
+                                    onClick = if (isPaused) onResumeDownload else onPauseDownload,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(if (isPaused) "Tiếp tục" else "Tạm dừng")
+                                }
+                                OutlinedButton(
+                                    onClick = onCancelDownload,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Dừng tải", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
                     }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        listOf<Pair<String, Int?>>(
-                            "5 chương chưa đọc tiếp theo" to 5,
-                            "10 chương chưa đọc tiếp theo" to 10,
-                            "25 chương chưa đọc tiếp theo" to 25,
-                            "Tất cả chương còn lại" to null
-                        ).forEach { (label, count) ->
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                onClick = {
-                                    menuOpen = false
-                                    onDownloadNext(count)
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedButton(
+                            onClick = { if (!allDownloaded) onOpenDownloadRange() },
+                            enabled = !allDownloaded && novel.chapters.isNotEmpty(),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = if (allDownloaded) Icons.Default.DownloadDone else Icons.Default.Download,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                when {
+                                    allDownloaded -> "Đã tải tất cả ($totalCount)"
+                                    downloadedCount > 0 -> "Tải khoảng ($downloadedCount/$totalCount)"
+                                    else -> "Tải theo khoảng"
                                 }
                             )
                         }
+
+                        if (!allDownloaded && novel.chapters.isNotEmpty()) {
+                            Box {
+                                OutlinedButton(onClick = { menuOpen = true }) {
+                                    Text("Tải nhanh")
+                                    Spacer(modifier = Modifier.width(2.dp))
+                                    Icon(
+                                        Icons.Default.KeyboardArrowDown,
+                                        contentDescription = "Tùy chọn tải xuống",
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text("Chọn khoảng chương (Từ… đến…)") },
+                                        onClick = {
+                                            menuOpen = false
+                                            onOpenDownloadRange()
+                                        }
+                                    )
+                                    HorizontalDivider()
+                                    listOf(
+                                        "5 chương chưa đọc tiếp theo" to 5,
+                                        "10 chương chưa đọc tiếp theo" to 10,
+                                        "25 chương chưa đọc tiếp theo" to 25,
+                                        "50 chương chưa đọc tiếp theo" to 50
+                                    ).forEach { (label, count) ->
+                                        DropdownMenuItem(
+                                            text = { Text(label) },
+                                            onClick = {
+                                                menuOpen = false
+                                                onDownloadNext(count)
+                                            }
+                                        )
+                                    }
+                                    HorizontalDivider()
+                                    DropdownMenuItem(
+                                        text = { Text("Tất cả còn lại ($remainingCount chương)") },
+                                        onClick = {
+                                            menuOpen = false
+                                            if (remainingCount > 50) confirmDownloadAll = true
+                                            else onDownloadAll()
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
+
+                if (confirmDownloadAll) {
+                    AlertDialog(
+                        onDismissRequest = { confirmDownloadAll = false },
+                        title = { Text("Tải tất cả $remainingCount chương còn lại?") },
+                        text = { Text("Bạn có thể tạm dừng hoặc dừng tải bất kỳ lúc nào ngay trên màn hình này.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                confirmDownloadAll = false
+                                onDownloadAll()
+                            }) { Text("Tải tất cả") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { confirmDownloadAll = false }) { Text("Hủy") }
+                        }
+                    )
                 }
             }
         }

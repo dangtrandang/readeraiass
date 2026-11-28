@@ -86,7 +86,8 @@ fun NovelDetailScreen(
             manager = app.translations,
             config = config,
             onChanged = { viewModel.refreshChapterTitles() },
-            onDismiss = { showTranslation = false }
+            onDismiss = { showTranslation = false },
+            onEnsurePrepared = { viewModel.prepareForDownload() }
         )
     }
     // "The story so far", for a library book once an AI engine is set up.
@@ -180,8 +181,8 @@ fun NovelDetailScreen(
                     )
                 }
 
-                // Translation — only for a library book, whose row holds the switch
-                if ((uiState as? NovelDetailUiState.Success)?.isInLibrary == true) {
+                // Translation — available for every loaded book (auto-prepares DB rows on first use)
+                if (uiState is NovelDetailUiState.Success) {
                     IconButton(onClick = { showTranslation = true }) {
                         Icon(
                             imageVector = Icons.Default.Translate,
@@ -288,6 +289,9 @@ fun NovelDetailScreen(
                                 state.novel.chapters.filter { it.number in from..to && !it.isDownloaded }
                             )
                         },
+                        onPauseDownload = { downloadManager.pause() },
+                        onResumeDownload = { downloadManager.resume() },
+                        onCancelDownload = { downloadManager.cancelNovel(novelId) },
                         onDeleteBookmark = { bookmarkId -> viewModel.deleteBookmark(bookmarkId) },
                         onUpdateBookmarkNote = { id, note -> viewModel.updateBookmarkNote(id, note) },
                         onBookmarkClick = { bookmark ->

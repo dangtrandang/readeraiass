@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -160,6 +161,8 @@ internal fun ReaderTopBar(
     onFindClick: () -> Unit = {},
     /** Null hides the contents button (no chapters to list). */
     onContentsClick: (() -> Unit)? = null,
+    onTranslateClick: (() -> Unit)? = null,
+    isChapterTranslated: Boolean = false,
     isAutoScrollActive: Boolean = false,
     onAutoScrollClick: () -> Unit = {},
     backgroundColor: Color,
@@ -237,6 +240,20 @@ internal fun ReaderTopBar(
                 contentDescription = "Tìm trong chương",
                 tint = contentColor
             )
+        }
+
+        // Direct 1-tap Translation & AI Retranslate button right inside the chapter top bar.
+        if (onTranslateClick != null) {
+            IconButton(onClick = onTranslateClick) {
+                Icon(
+                    imageVector = Icons.Default.Translate,
+                    contentDescription = "Dịch / Dịch lại chương bằng AI",
+                    tint = if (isChapterTranslated)
+                        MaterialTheme.colorScheme.primary
+                    else
+                        contentColor
+                )
+            }
         }
 
         // Single unmistakable audio listen button (1-tap starts TTS + shows compact mini-player).

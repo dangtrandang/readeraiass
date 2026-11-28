@@ -346,7 +346,15 @@ class DownloadManager(
     }
 
     fun cancelNovel(novelId: String) {
-        scope.launch(Dispatchers.IO) { queue.removeNovel(novelId) }
+        scope.launch(Dispatchers.IO) {
+            queue.removeNovel(novelId)
+            completed.value = completed.value - novelId
+            val remaining = queue.pendingCount()
+            WorkManager.getInstance(context).cancelUniqueWork(ChapterDownloadWorker.WORK_NAME)
+            if (remaining > 0 && !isPaused) {
+                schedule(ExistingWorkPolicy.REPLACE)
+            }
+        }
     }
 
     fun remove(chapterId: String) {

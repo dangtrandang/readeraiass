@@ -37,6 +37,7 @@ class TranslationManager(
     private val settings: TranslationSettings?,
     private val versionStore: ChapterVersionStore? = null,
     private val memoryStore: NovelMemoryStore? = null,
+    private val chapterFetcher: (suspend (novelId: String, chapterId: String, chapterUrl: String) -> String?)? = null,
     private val translatorFor: (suspend (novelId: String, sample: String) -> Pair<ChapterTranslator, String>)? = null
 ) {
     /** One lock per chapter, so the reader and the background job never pay for the same chapter twice. */
@@ -150,6 +151,7 @@ class TranslationManager(
                 provenance = ChapterVersionProvenance.AI_TRANSLATION,
                 makeActive = true
             )
+            dao.markChapterDownloadedFlag(chapterId)
             return@withLock translated
         }
 
@@ -280,59 +282,149 @@ class TranslationManager(
         return restored
     }
 
-    /** Where a "translate the downloaded chapters" run is. Null when none has run. */
+    /** Where a bulk/range translation run is. Null when none has run. */
     data class BulkProgress(
         val novelId: String,
         val done: Int,
         val total: Int,
         val running: Boolean = true,
+        val paused: Boolean = false,
         val error: String? = null
     )
+
+    private data class BulkItem(val id: String, val url: String = "")
 
     private val _bulk = MutableStateFlow<BulkProgress?>(null)
     val bulk: StateFlow<BulkProgress?> = _bulk.asStateFlow()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var bulkJob: Job? = null
+    private var pausedNovelId: String? = null
+    private var pausedRemaining: List<BulkItem> = emptyList()
+    private var pausedForceRetranslate: Boolean = false
+    private var pausedDone: Int = 0
+    private var pausedTotal: Int = 0
 
-    /**
-     * Translates the book's stored chapters that aren't yet, one by one, for as long as the app runs
-     * (like bulk downloads). Stops at the first failure: a bad key or a lost connection fails them all.
-     */
+    suspend fun totalChaptersCount(novelId: String): Int = dao.getChapterRangeRefs(novelId).size
+
     fun translateStoredChapters(novelId: String) =
-        runBulkTranslation(novelId, forceRetranslate = false) { untranslatedChapters(novelId) }
+        runBulkTranslation(novelId, forceRetranslate = false) {
+            untranslatedChapters(novelId).map { BulkItem(it) }
+        }
 
     fun retranslateTranslatedChapters(novelId: String) =
-        runBulkTranslation(novelId, forceRetranslate = true) { translatedChapters(novelId) }
+        runBulkTranslation(novelId, forceRetranslate = true) {
+            translatedChapters(novelId).map { BulkItem(it) }
+        }
+
+    /**
+     * Translates chapters whose chapter number is in [fromChapter]..[toChapter].
+     * Fetches undownloaded chapters via [chapterFetcher] when available; skips already-translated
+     * chapters unless [forceRetranslate] is true.
+     */
+    fun translateChapterRange(
+        novelId: String,
+        fromChapter: Int,
+        toChapter: Int,
+        forceRetranslate: Boolean = false
+    ) = runBulkTranslation(novelId, forceRetranslate = forceRetranslate) {
+        val refs = dao.getChapterRangeRefs(novelId).filter { it.number in fromChapter..toChapter }
+        if (forceRetranslate) {
+            refs.map { BulkItem(it.id, it.url) }
+        } else {
+            val alreadyTranslated = translatedChapters(novelId).toSet()
+            refs.filter { it.id !in alreadyTranslated }.map { BulkItem(it.id, it.url) }
+        }
+    }
 
     private fun runBulkTranslation(
         novelId: String,
         forceRetranslate: Boolean,
-        selectIds: suspend () -> List<String>
+        initialDone: Int = 0,
+        initialTotal: Int? = null,
+        selectItems: suspend () -> List<BulkItem>
     ) {
         if (bulkJob?.isActive == true) return
+        pausedNovelId = null
+        pausedRemaining = emptyList()
         bulkJob = scope.launch {
-            val ids = selectIds()
-            var done = 0
-            _bulk.value = BulkProgress(novelId, 0, ids.size)
+            val items = selectItems()
+            val total = initialTotal ?: (initialDone + items.size)
+            var done = initialDone
+            _bulk.value = BulkProgress(novelId, done, total, running = items.isNotEmpty())
             try {
-                for (id in ids) {
-                    translateStoredChapter(novelId, id, forceRetranslate = forceRetranslate)
+                for ((index, item) in items.withIndex()) {
+                    try {
+                        translateBulkItem(novelId, item, forceRetranslate)
+                    } catch (e: CancellationException) {
+                        if (pausedNovelId == novelId) {
+                            pausedRemaining = items.subList(index, items.size)
+                            pausedDone = done
+                            pausedTotal = total
+                            pausedForceRetranslate = forceRetranslate
+                            _bulk.value = BulkProgress(novelId, done, total, running = false, paused = true)
+                        } else {
+                            _bulk.value = BulkProgress(novelId, done, total, running = false)
+                        }
+                        throw e
+                    }
                     done++
-                    _bulk.value = BulkProgress(novelId, done, ids.size)
+                    _bulk.value = BulkProgress(novelId, done, total)
                 }
-                _bulk.value = BulkProgress(novelId, done, ids.size, running = false)
+                _bulk.value = BulkProgress(novelId, done, total, running = false)
             } catch (e: CancellationException) {
-                _bulk.value = BulkProgress(novelId, done, ids.size, running = false)
                 throw e
             } catch (e: Exception) {
                 val message = (e as? UserFacingException)?.message ?: "Dịch thất bại: ${e.message}"
-                _bulk.value = BulkProgress(novelId, done, ids.size, running = false, error = message)
+                _bulk.value = BulkProgress(novelId, done, total, running = false, error = message)
             }
         }
     }
 
-    fun stopBulk() {
+    private suspend fun translateBulkItem(novelId: String, item: BulkItem, forceRetranslate: Boolean) {
+        val store = versionStore
+        val storedContent = if (store != null && store.versionStoreEnabled) {
+            store.resolveVersion(item.id, ChapterVersionKind.ORIGINAL)?.content
+                ?: store.resolveActive(item.id)?.content
+        } else {
+            dao.getOriginal(item.id)?.original ?: dao.getContent(item.id)
+        }
+        val content = storedContent
+            ?: (if (item.url.isNotBlank()) chapterFetcher?.invoke(novelId, item.id, item.url) else null)
+            ?: throw UserFacingException("Không tải được nội dung chương để dịch.")
+        translateChapter(novelId, item.id, content, forceRetranslate = forceRetranslate)
+    }
+
+    fun pauseBulk() {
+        val current = _bulk.value ?: return
+        if (!current.running) return
+        pausedNovelId = current.novelId
         bulkJob?.cancel()
+    }
+
+    fun resumeBulk() {
+        val novelId = pausedNovelId ?: return
+        val remaining = pausedRemaining
+        if (remaining.isEmpty()) {
+            pausedNovelId = null
+            _bulk.value = _bulk.value?.copy(paused = false, running = false)
+            return
+        }
+        val done = pausedDone
+        val total = pausedTotal
+        val force = pausedForceRetranslate
+        runBulkTranslation(
+            novelId = novelId,
+            forceRetranslate = force,
+            initialDone = done,
+            initialTotal = total
+        ) { remaining }
+    }
+
+    fun stopBulk() {
+        pausedNovelId = null
+        pausedRemaining = emptyList()
+        bulkJob?.cancel()
+        _bulk.value = _bulk.value?.copy(running = false, paused = false)
     }
 
     private suspend fun defaultTranslator(novelId: String, sample: String): Pair<ChapterTranslator, String> {

@@ -717,6 +717,26 @@ class ReaderViewModel(
         loadChapter()
     }
 
+    /** Ensures the novel and its chapter rows exist in Room so translations & glossary save cleanly. */
+    suspend fun ensureSavedForTranslation() {
+        if (_isInLibrary.value) return
+        val details = runCatching { repository.fetchNovelDetails(novelId, novelUrl) }.getOrNull()
+            ?: com.abhinavxt.novelforge.data.model.Novel(
+                id = novelId,
+                title = novelTitle.ifBlank { "Novel" },
+                author = "",
+                coverUrl = novelCoverUrl,
+                description = "",
+                source = com.abhinavxt.novelforge.data.source.SourceManager.getSourceFromNovelId(novelId)?.name.orEmpty(),
+                status = "",
+                chapters = chapterList
+            )
+        if (details.chapters.isNotEmpty()) {
+            repository.prepareForDownload(details)
+            _isInLibrary.value = true
+        }
+    }
+
     /** Forces a fresh re-translation of the currently active chapter using updated Glossary & Novel Memory. */
     fun retranslateCurrentChapter(onBeforeTranslate: () -> Unit = {}) {
         val t = translations ?: return
@@ -725,7 +745,9 @@ class ReaderViewModel(
             prefetcher?.clear()
             _uiState.value = ReaderUiState.Translating
             try {
-                t.retranslateChapter(novelId, currentChapterId)
+                ensureSavedForTranslation()
+                val fallbackContent = repository.getChapterContent(novelId, currentChapterId, currentChapterUrl)
+                t.retranslateChapter(novelId, currentChapterId, fallbackContent)
                 repository.getChapterTitle(currentChapterId)?.let { title ->
                     chapterList = chapterList.map { c -> if (c.id == currentChapterId) c.copy(title = title) else c }
                 }

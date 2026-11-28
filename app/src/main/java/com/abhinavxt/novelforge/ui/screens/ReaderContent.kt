@@ -207,8 +207,9 @@ internal fun ReaderContent(
     onSaveReplacement: (id: Long?, novelId: String?, find: String, replace: String) -> Unit = { _, _, _, _ -> },
     onSyncReplacementToGlossary: ((find: String, replace: String) -> Unit)? = null,
     onDeleteReplacement: (Long) -> Unit = {},
-    // null hides the Translation row (book not in the library).
+    // null hides the Translation row.
     onOpenTranslation: (() -> Unit)? = null,
+    onRetranslateChapter: (() -> Unit)? = null,
     // Per-book look: null hides the switch (book not in the library).
     bookLookOn: Boolean? = null,
     onBookLookChange: (Boolean) -> Unit = {},
@@ -646,6 +647,12 @@ internal fun ReaderContent(
                     open()
                 }
             },
+            onRetranslateChapter = onRetranslateChapter?.let { retranslate ->
+                {
+                    showAppearanceSheet = false
+                    retranslate()
+                }
+            },
             onDismiss = { showAppearanceSheet = false }
         )
     }
@@ -737,6 +744,8 @@ internal fun ReaderContent(
                         onContentsClick = if (contents.entries.isNotEmpty()) {
                             { showContents = true }
                         } else null,
+                        onTranslateClick = onOpenTranslation,
+                        isChapterTranslated = chapter.activeVersionKind == com.abhinavxt.novelforge.data.storage.ChapterVersionKind.TRANSLATED,
                         isAutoScrollActive = isAutoScrollActive,
                         onAutoScrollClick = {
                             when (autoScrollState) {

@@ -15,7 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -74,6 +78,8 @@ fun TranslationSheet(
     onChanged: () -> Unit,
     onDismiss: () -> Unit,
     currentChapterId: String? = null,
+    isCurrentChapterTranslated: Boolean = false,
+    onEnsurePrepared: (suspend () -> Unit)? = null,
     onRetranslateCurrentChapter: (() -> Unit)? = null
 ) {
     val scope = rememberCoroutineScope()
@@ -85,15 +91,17 @@ fun TranslationSheet(
     var bulkWasRunning by remember { mutableStateOf(false) }
     LaunchedEffect(progress?.running) {
         if (progress?.running == true) bulkWasRunning = true
-        else if (bulkWasRunning) {
+        else if (bulkWasRunning && progress?.paused != true) {
             bulkWasRunning = false
             onChanged()
         }
     }
     var untranslated by remember { mutableIntStateOf(0) }
     var translatedCount by remember { mutableIntStateOf(0) }
+    var totalChapters by remember { mutableIntStateOf(0) }
     var showGlossary by remember { mutableStateOf(false) }
     var showMemoryDialog by remember { mutableStateOf(false) }
+    var showRangeDialog by remember { mutableStateOf(false) }
     var confirmRestore by remember { mutableStateOf(false) }
     var confirmRetranslateAll by remember { mutableStateOf(false) }
 
@@ -105,9 +113,10 @@ fun TranslationSheet(
         memoryStore?.observe(novelId) ?: kotlinx.coroutines.flow.flowOf(null)
     }.collectAsState(initial = null)
 
-    LaunchedEffect(novelId, progress?.done, progress?.running) {
+    LaunchedEffect(novelId, progress?.done, progress?.running, progress?.paused) {
         untranslated = manager.untranslatedChapters(novelId).size
         translatedCount = manager.translatedChaptersCount(novelId)
+        totalChapters = manager.totalChaptersCount(novelId)
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -128,9 +137,29 @@ fun TranslationSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            // Prominent 1-tap button right at the top when opened from inside a chapter!
+            if (currentChapterId != null && onRetranslateCurrentChapter != null) {
+                Button(
+                    onClick = {
+                        onDismiss()
+                        onRetranslateCurrentChapter()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (isCurrentChapterTranslated)
+                            "Dịch lại chương đang đọc bằng AI"
+                        else
+                            "Dịch ngay chương đang đọc bằng AI"
+                    )
+                }
+            }
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Dịch truyện này", style = MaterialTheme.typography.bodyLarge)
+                    Text("Tự động dịch khi mở chương", style = MaterialTheme.typography.bodyLarge)
                     Text(
                         "Mỗi chương sẽ được dịch khi bạn mở và lưu lại để không tốn phí dịch lại. " +
                             "Hoạt động với cả chương gốc và bản dịch máy tiếng Anh.",
@@ -140,36 +169,82 @@ fun TranslationSheet(
                 }
                 Switch(checked = on, onCheckedChange = { checked ->
                     scope.launch {
+                        if (checked) onEnsurePrepared?.invoke()
                         manager.setTranslateOn(novelId, checked)
                         onChanged()
                     }
                 })
             }
 
-            if (progress?.running == true) {
-                Text("Đang dịch ${progress.done} / ${progress.total} chương…", style = MaterialTheme.typography.bodyMedium)
+            if (progress?.running == true || progress?.paused == true) {
+                val isPaused = progress.paused
+                Text(
+                    if (isPaused) "Đã tạm dừng dịch (${progress.done} / ${progress.total} chương)"
+                    else "Đang dịch ${progress.done} / ${progress.total} chương…",
+                    style = MaterialTheme.typography.bodyMedium
+                )
                 LinearProgressIndicator(
                     progress = { if (progress.total == 0) 0f else progress.done.toFloat() / progress.total },
                     modifier = Modifier.fillMaxWidth()
                 )
-                TextButton(onClick = manager::stopBulk) { Text("Dừng") }
-            } else {
-                OutlinedButton(
-                    onClick = { manager.translateStoredChapters(novelId) },
-                    enabled = untranslated > 0,
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (untranslated > 0) "Dịch $untranslated chương đã tải" else "Các chương đã tải đều đã được dịch")
+                    OutlinedButton(
+                        onClick = { if (isPaused) manager.resumeBulk() else manager.pauseBulk() },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (isPaused) "Tiếp tục" else "Tạm dừng")
+                    }
+                    OutlinedButton(
+                        onClick = manager::stopBulk,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Dừng hẳn", color = MaterialTheme.colorScheme.error)
+                    }
                 }
-                if (on && currentChapterId != null && onRetranslateCurrentChapter != null) {
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     OutlinedButton(
                         onClick = {
-                            onDismiss()
-                            onRetranslateCurrentChapter()
+                            scope.launch {
+                                onEnsurePrepared?.invoke()
+                                totalChapters = manager.totalChaptersCount(novelId)
+                                showRangeDialog = true
+                            }
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Text("Dịch lại chương đang đọc")
+                        Text("Dịch theo khoảng")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                onEnsurePrepared?.invoke()
+                                manager.translateStoredChapters(novelId)
+                            }
+                        },
+                        enabled = untranslated > 0,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(if (untranslated > 0) "Dịch đã tải ($untranslated)" else "Đã dịch hết chương tải")
                     }
                 }
                 if (translatedCount > 0) {
@@ -177,7 +252,7 @@ fun TranslationSheet(
                         onClick = { confirmRetranslateAll = true },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Dịch lại $translatedCount chương đã dịch (theo Trí nhớ & Thuật ngữ mới)")
+                        Text("Dịch lại toàn bộ $translatedCount chương đã dịch")
                     }
                 }
                 progress?.error?.let {
@@ -260,6 +335,89 @@ fun TranslationSheet(
             onAppliedReplacement = onChanged,
             onDelete = { id -> scope.launch { manager.deleteTerm(id) } },
             onDismiss = { showGlossary = false }
+        )
+    }
+
+    if (showRangeDialog) {
+        val maxChap = totalChapters.coerceAtLeast(1)
+        var fromText by remember(maxChap) { mutableStateOf("1") }
+        var toText by remember(maxChap) { mutableStateOf(minOf(maxChap, 10).toString()) }
+        var forceRetranslateRange by remember { mutableStateOf(false) }
+
+        val fromVal = (fromText.toIntOrNull() ?: 1).coerceIn(1, maxChap)
+        val toVal = (toText.toIntOrNull() ?: fromVal).coerceIn(fromVal, maxChap)
+
+        AlertDialog(
+            onDismissRequest = { showRangeDialog = false },
+            title = { Text("Dịch theo khoảng chương") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Chọn khoảng chương muốn dịch (1–$maxChap). Chương chưa tải sẽ được tự động tải về rồi dịch.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = fromText,
+                            onValueChange = { fromText = it.filter { c -> c.isDigit() } },
+                            label = { Text("Từ chương") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text("đến")
+                        OutlinedTextField(
+                            value = toText,
+                            onValueChange = { toText = it.filter { c -> c.isDigit() } },
+                            label = { Text("Đến chương") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Text(
+                        "Đã chọn ${toVal - fromVal + 1} chương (Chương $fromVal → $toVal)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = forceRetranslateRange,
+                                onClick = { forceRetranslateRange = !forceRetranslateRange }
+                            ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = forceRetranslateRange,
+                            onCheckedChange = { forceRetranslateRange = it }
+                        )
+                        Text(
+                            "Dịch lại cả những chương đã dịch trong khoảng này",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showRangeDialog = false
+                        manager.translateChapterRange(
+                            novelId = novelId,
+                            fromChapter = fromVal,
+                            toChapter = toVal,
+                            forceRetranslate = forceRetranslateRange
+                        )
+                    }
+                ) { Text("Bắt đầu dịch") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRangeDialog = false }) { Text("Hủy") }
+            }
         )
     }
 

@@ -1025,6 +1025,12 @@ interface TranslationDao {
     @Query("SELECT id, content FROM chapters WHERE novelId = :novelId AND content IS NOT NULL ORDER BY number")
     suspend fun getStoredChapterIds(novelId: String): List<StoredChapterRef>
 
+    @Query("SELECT id, number, url, isDownloaded, content FROM chapters WHERE novelId = :novelId ORDER BY number")
+    suspend fun getChapterRangeRefs(novelId: String): List<ChapterRangeRef>
+
+    @Query("UPDATE chapters SET isDownloaded = 1, downloadedAt = COALESCE(downloadedAt, :now) WHERE id = :chapterId")
+    suspend fun markChapterDownloadedFlag(chapterId: String, now: Long = System.currentTimeMillis())
+
     @Query("SELECT content FROM chapters WHERE id = :chapterId")
     suspend fun getContent(chapterId: String): String?
 
@@ -1063,6 +1069,15 @@ interface TranslationDao {
 
 /** A stored chapter's id and text, to tell translated chapters from the rest. */
 data class StoredChapterRef(val id: String, val content: String)
+
+/** Metadata for chapter range translation (online or downloaded). */
+data class ChapterRangeRef(
+    val id: String,
+    val number: Int,
+    val url: String,
+    val isDownloaded: Boolean,
+    val content: String?
+)
 
 data class DownloadQueueCounts(
     val queued: Int,

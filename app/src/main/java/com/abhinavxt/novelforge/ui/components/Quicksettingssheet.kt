@@ -104,6 +104,7 @@ fun QuickSettingsSheet(
     onNavigateToPronunciation: (() -> Unit)? = null,
     onOpenTextReplacements: (() -> Unit)? = null,
     onOpenTranslation: (() -> Unit)? = null,
+    onRetranslateChapter: (() -> Unit)? = null,
     // null hides the switch, for a book that isn't in the library.
     bookLookOn: Boolean? = null,
     onBookLookChange: (Boolean) -> Unit = {},
@@ -434,6 +435,42 @@ fun QuickSettingsSheet(
                                 )
                                 Text(
                                     text = "Sửa tên hoặc xóa chữ rác khi đọc",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (onRetranslateChapter != null) {
+                    Surface(
+                        onClick = onRetranslateChapter,
+                        color = Color.Transparent,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Translate,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "Dịch / Dịch lại chương này bằng AI",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "Gọi AI dịch mới ngay chương đang đọc theo Trí nhớ & Thuật ngữ",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
