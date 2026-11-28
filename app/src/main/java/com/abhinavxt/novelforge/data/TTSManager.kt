@@ -229,7 +229,7 @@ class TTSManager(private val context: Context) {
     @Volatile
     private var session: PlaybackSession? = null
 
-    private var advanceJob: kotlinx.coroutines.Job? = null
+    private var advanceJob: Job? = null
 
     /**
      * Published so the reader, when it happens to be on screen, can
@@ -818,7 +818,7 @@ class TTSManager(private val context: Context) {
             val content = resolved?.content
             val activeTitle = resolved?.title?.takeIf { it.isNotBlank() } ?: next?.title.orEmpty()
 
-            if (!kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]!!.isActive) return@launch
+            if (!kotlinx.coroutines.currentCoroutineContext()[Job]!!.isActive) return@launch
 
             handler.post {
                 if (session?.chapterId != current.chapterId) return@post

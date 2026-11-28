@@ -15,10 +15,18 @@ import com.abhinavxt.novelforge.data.TextReplacementManager
 import com.abhinavxt.novelforge.data.ThemePreferences
 import com.abhinavxt.novelforge.data.UpdateChecker
 import com.abhinavxt.novelforge.data.ai.ReaderAssistant
+import com.abhinavxt.novelforge.data.ai.siteanalyzer.AiSiteAnalyzer
 import com.abhinavxt.novelforge.data.database.AppDatabase
 import com.abhinavxt.novelforge.data.database.DatabaseCompactor
 import com.abhinavxt.novelforge.data.epub.BookFormattingStore
 import com.abhinavxt.novelforge.data.epub.LocalBookArchive
+import com.abhinavxt.novelforge.data.infra.llm.LlmGateway
+import com.abhinavxt.novelforge.data.infra.llm.SettingsLlmGateway
+import com.abhinavxt.novelforge.data.ingestion.DomExtractionEngine
+import com.abhinavxt.novelforge.data.ingestion.IngestionCoordinator
+import com.abhinavxt.novelforge.data.ingestion.JsPluginAdapter
+import com.abhinavxt.novelforge.data.ingestion.SiteProfileStore
+import com.abhinavxt.novelforge.data.ingestion.SiteProfileValidator
 import com.abhinavxt.novelforge.data.security.SecretVault
 import com.abhinavxt.novelforge.data.security.SecretVaultFactory
 import com.abhinavxt.novelforge.data.source.health.SourceHealthStore
@@ -144,15 +152,40 @@ class StorageContainer(
 
 class IngestionContainer(
     private val appContext: Context,
-    private val appScope: CoroutineScope
+    private val appScope: CoroutineScope,
+    private val storage: StorageContainer
 ) {
     val updateChecker: UpdateChecker by lazy { UpdateChecker(appContext) }
+
+    val siteProfileStore: SiteProfileStore by lazy {
+        SiteProfileStore(storage.database.siteProfileDao())
+    }
+
+    val domExtractionEngine: DomExtractionEngine by lazy {
+        DomExtractionEngine()
+    }
+
+    val siteProfileValidator: SiteProfileValidator by lazy {
+        SiteProfileValidator(domExtractionEngine)
+    }
+
+    val jsPluginAdapter: JsPluginAdapter by lazy { JsPluginAdapter() }
+
+    val ingestionCoordinator: IngestionCoordinator by lazy {
+        IngestionCoordinator(
+            profileStore = siteProfileStore,
+            extractionEngine = domExtractionEngine,
+            jsPluginAdapter = jsPluginAdapter,
+            versionStore = storage.chapterVersionStore
+        )
+    }
 
     fun initializeSources() {
         WebViewSupport.init(appContext)
         PluginManager.init(appContext)
         appScope.launch(Dispatchers.IO) {
             SourceHealthStore.load(appContext)
+            ingestionCoordinator.registerAllSiteProfiles()
         }
         SourceHealthWorker.schedule(appContext, true)
     }
@@ -165,6 +198,14 @@ class AiContainer(
 ) {
     val translationSettings: TranslationSettings by lazy {
         TranslationSettings(appContext, secretVault)
+    }
+
+    val llmGateway: LlmGateway by lazy {
+        SettingsLlmGateway(translationSettings)
+    }
+
+    val aiSiteAnalyzer: AiSiteAnalyzer by lazy {
+        AiSiteAnalyzer(llmGateway)
     }
 
     val translations: TranslationManager by lazy {

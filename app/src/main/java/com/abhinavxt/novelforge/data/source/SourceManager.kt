@@ -1,5 +1,6 @@
 package com.abhinavxt.novelforge.data.source
 
+import com.abhinavxt.novelforge.data.ingestion.SiteProfileSource
 import com.abhinavxt.novelforge.data.source.plugin.JsPluginSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -94,8 +95,12 @@ object SourceManager {
                 "local://$novelId"
             else -> {
                 // Every other source encodes the full novel URL into the id
-                // ("<sourceId>_<base64url>"), so the plugin source reverses it.
-                (getSourceFromNovelId(novelId) as? JsPluginSource)?.novelUrlFromId(novelId) ?: ""
+                // ("<sourceId>_<base64url>"), so the source reverses it.
+                when (val source = getSourceFromNovelId(novelId)) {
+                    is JsPluginSource -> source.novelUrlFromId(novelId)
+                    is SiteProfileSource -> source.novelUrlFromId(novelId)
+                    else -> ""
+                }
             }
         }
     }

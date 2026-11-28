@@ -1,46 +1,76 @@
 package com.abhinavxt.novelforge.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.abhinavxt.novelforge.data.translation.AiCompletions
 import com.abhinavxt.novelforge.data.translation.AiProvider
 import com.abhinavxt.novelforge.data.translation.TranslationEngine
 import com.abhinavxt.novelforge.data.translation.TranslationSettings
 import com.google.mlkit.nl.translate.TranslateLanguage
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 /** Settings → Translation: which engine, the AI provider's model and key, and the language to translate into. */
 @Composable
 fun TranslationSettingsSection(settings: TranslationSettings) {
     val config by settings.config.collectAsState()
-    // Every language the on-device engine knows; AI models handle all of them too.
+    val scope = rememberCoroutineScope()
+
     val languages = remember {
         TranslateLanguage.getAllLanguages()
             .map { it to Locale.forLanguageTag(it).getDisplayLanguage(Locale.ENGLISH) }
             .sortedBy { it.second }
     }
+
+    var availableModels by remember(config.provider) { mutableStateOf<List<String>>(emptyList()) }
+    var loadingModels by remember(config.provider) { mutableStateOf(false) }
+    var showModelDialog by remember(config.provider) { mutableStateOf(false) }
+    var testingApi by remember(config.provider) { mutableStateOf(false) }
+    var statusText by remember(config.provider) { mutableStateOf<String?>(null) }
+    var statusIsError by remember(config.provider) { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TranslationEngine.entries.forEach { engine ->
@@ -67,16 +97,7 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
 
         if (config.engine == TranslationEngine.AI) {
             Picker("Provider", config.provider.label, AiProvider.entries.map { it to it.label }) { settings.setProvider(it) }
-            // Keyed on the provider: each one remembers its own model and key.
-            var model by remember(config.provider) { mutableStateOf(config.model) }
-            OutlinedTextField(
-                value = model,
-                onValueChange = { model = it; settings.setModel(it) },
-                label = { Text("Model") },
-                placeholder = { Text(if (config.provider == AiProvider.CLAUDE) "claude-opus-5-5" else "The model name from your provider") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+
             var key by remember(config.provider) { mutableStateOf(config.apiKey) }
             OutlinedTextField(
                 value = key,
@@ -87,6 +108,7 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth()
             )
+
             if (config.provider == AiProvider.CUSTOM) {
                 var url by remember { mutableStateOf(config.customUrl) }
                 OutlinedTextField(
@@ -100,6 +122,111 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+
+            var model by remember(config.provider) { mutableStateOf(config.model) }
+            LaunchedEffect(config.model) {
+                if (model != config.model) model = config.model
+            }
+            OutlinedTextField(
+                value = model,
+                onValueChange = { model = it; settings.setModel(it) },
+                label = { Text("Model") },
+                placeholder = { Text(if (config.provider == AiProvider.CLAUDE) "claude-opus-5-5" else "Tap Load Models or enter model ID") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Action row: Load / Reload Models + Test API Connection
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            loadingModels = true
+                            statusText = null
+                            val res = AiCompletions.fetchModels(config)
+                            loadingModels = false
+                            res.onSuccess { list ->
+                                availableModels = list
+                                statusIsError = false
+                                statusText = "Loaded ${list.size} models from ${config.provider.label}."
+                                if (list.isNotEmpty()) showModelDialog = true
+                            }.onFailure { err ->
+                                statusIsError = true
+                                statusText = "Load models failed: ${err.message}"
+                            }
+                        }
+                    },
+                    enabled = !loadingModels && !testingApi,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (loadingModels) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (availableModels.isEmpty()) "Load Models" else "Reload (${availableModels.size})",
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        scope.launch {
+                            testingApi = true
+                            statusText = null
+                            val res = AiCompletions.testConnection(config)
+                            testingApi = false
+                            res.onSuccess { ms ->
+                                statusIsError = false
+                                statusText = "Connected to ${config.model} (${ms} ms)"
+                            }.onFailure { err ->
+                                statusIsError = true
+                                statusText = "Test failed: ${err.message}"
+                            }
+                        }
+                    },
+                    enabled = !testingApi && !loadingModels,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (testingApi) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text("Test API", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                }
+            }
+
+            if (availableModels.isNotEmpty()) {
+                TextButton(
+                    onClick = { showModelDialog = true },
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                ) {
+                    Text("Pick from ${availableModels.size} loaded models…")
+                }
+            }
+
+            statusText?.let { msg ->
+                Text(
+                    text = msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (statusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                )
+            }
+
             Text(
                 "The key stays on this phone and is left out of backups.",
                 style = MaterialTheme.typography.bodySmall,
@@ -108,6 +235,50 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
         }
 
         Picker("Translate into", config.targetLanguageName, languages) { settings.setTargetLanguage(it) }
+    }
+
+    if (showModelDialog) {
+        var filter by remember { mutableStateOf("") }
+        val filtered = remember(availableModels, filter) {
+            if (filter.isBlank()) availableModels
+            else availableModels.filter { it.contains(filter.trim(), ignoreCase = true) }
+        }
+        AlertDialog(
+            onDismissRequest = { showModelDialog = false },
+            title = { Text("Select Model (${config.provider.label})") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = filter,
+                        onValueChange = { filter = it },
+                        placeholder = { Text("Search models…") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                        items(filtered) { id ->
+                            Text(
+                                text = id,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (id == config.model) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        settings.setModel(id)
+                                        showModelDialog = false
+                                    }
+                                    .padding(vertical = 10.dp, horizontal = 4.dp)
+                            )
+                            HorizontalDivider()
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showModelDialog = false }) { Text("Close") }
+            }
+        )
     }
 }
 

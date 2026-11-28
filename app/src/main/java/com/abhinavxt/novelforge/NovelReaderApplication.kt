@@ -51,7 +51,7 @@ class NovelReaderApplication : Application(), ImageLoaderFactory {
 
     // ── Layer-scoped DI containers (M0a) ─────────────────────────
     val storageContainer: StorageContainer by lazy { StorageContainer(this, appScope) }
-    val ingestionContainer: IngestionContainer by lazy { IngestionContainer(this, appScope) }
+    val ingestionContainer: IngestionContainer by lazy { IngestionContainer(this, appScope, storageContainer) }
     val aiContainer: AiContainer by lazy { AiContainer(this, storageContainer) }
     val speechContainer: SpeechContainer by lazy { SpeechContainer(this, storageContainer) }
 
@@ -86,6 +86,9 @@ class NovelReaderApplication : Application(), ImageLoaderFactory {
     val volumeKeyEvents: SharedFlow<VolumeKeyEvent> = _volumeKeyEvents.asSharedFlow()
 
     val updateChecker get() = ingestionContainer.updateChecker
+    val ingestionCoordinator get() = ingestionContainer.ingestionCoordinator
+    val siteProfileValidator get() = ingestionContainer.siteProfileValidator
+    val aiSiteAnalyzer get() = aiContainer.aiSiteAnalyzer
 
     val networkMonitor get() = storageContainer.networkMonitor
 

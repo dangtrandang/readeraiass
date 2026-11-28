@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.abhinavxt.novelforge.NovelReaderApplication
 import com.abhinavxt.novelforge.data.NovelRepository
+import com.abhinavxt.novelforge.data.ingestion.IngestionCoordinator
+import com.abhinavxt.novelforge.data.model.Novel
 import com.abhinavxt.novelforge.data.source.NovelUrlResolver
 import com.abhinavxt.novelforge.data.source.SourceManager
 import com.abhinavxt.novelforge.data.web.WebArticle
@@ -39,7 +42,8 @@ import kotlinx.coroutines.launch
  */
 class ImportFromUrlViewModel(
     private val repository: NovelRepository,
-    private val webImporter: WebPageImporter
+    private val webImporter: WebPageImporter,
+    private val ingestionCoordinator: IngestionCoordinator? = null
 ) : ViewModel() {
 
     sealed class UiState {
@@ -52,11 +56,15 @@ class ImportFromUrlViewModel(
         /** Web-article path: extraction succeeded, awaiting confirmation. */
         data class ArticleReady(val article: WebArticle) : UiState()
 
-        /** Web-article path: writing to the library. */
+        /** Writing the novel or web article to the library. */
         data object Saving : UiState()
 
-        /** Terminal success for the web-article path. */
-        data class Saved(val novelId: String, val title: String) : UiState()
+        /** Terminal success — DB write completed, safe to navigate. */
+        data class Saved(
+            val novelId: String,
+            val title: String,
+            val canonicalUrl: String = ""
+        ) : UiState()
 
         data class Error(
             val url: String,
@@ -73,7 +81,8 @@ class ImportFromUrlViewModel(
             val description: String,
             val coverUrl: String,
             val chapterCount: Int,
-            val alreadyInLibrary: Boolean
+            val alreadyInLibrary: Boolean,
+            val targetChapterUrl: String? = null
         ) : UiState()
     }
 
@@ -83,6 +92,10 @@ class ImportFromUrlViewModel(
     // Remembered for retry(). Only the original URL is needed — we'll
     // re-run the whole pipeline.
     private var lastUrl: String = ""
+
+    // Held from the preview fetch so confirmAdd() writes directly to Room
+    // without a second network round-trip or navigation race.
+    private var pendingNovel: Novel? = null
 
     /**
      * Start the resolve -> fetch pipeline. Idempotent; calling twice with
@@ -100,15 +113,96 @@ class ImportFromUrlViewModel(
 
     private fun run(url: String) {
         _uiState.value = UiState.Resolving
+        pendingNovel = null
 
         viewModelScope.launch {
-            // Step 1: resolve the URL. Synchronous string work.
+            if (ingestionCoordinator != null) {
+                when (val res = ingestionCoordinator.resolveUrl(url)) {
+                    is IngestionCoordinator.Resolution.InvalidUrl -> {
+                        _uiState.value = UiState.Error(
+                            url = url,
+                            message = "That doesn't look like a web link. Paste the full " +
+                                    "address of the page you want to save.",
+                            retryable = false
+                        )
+                        return@launch
+                    }
+                    is IngestionCoordinator.Resolution.Unrecognized -> {
+                        runWebArticle(res.normalizedUrl)
+                        return@launch
+                    }
+                    is IngestionCoordinator.Resolution.MatchedSiteProfile -> {
+                        _uiState.value = UiState.Fetching(sourceName = res.source.name)
+                        val novel = try {
+                            ingestionCoordinator.fetchNovel(res)
+                        } catch (e: Exception) {
+                            Logger.e("ImportFromUrl", "SiteProfile fetchNovel failed", e)
+                            null
+                        }
+                        if (novel == null) {
+                            _uiState.value = UiState.Error(
+                                url = url,
+                                message = "Matched site profile (${res.source.name}) but couldn't " +
+                                        "extract this novel. Try opening it in the in-app Browser."
+                            )
+                            return@launch
+                        }
+                        pendingNovel = novel
+                        val inLibrary = repository.isInLibrary(res.novelId)
+                        _uiState.value = UiState.Ready(
+                            novelId = res.novelId,
+                            canonicalUrl = res.canonicalNovelUrl,
+                            sourceName = res.source.name,
+                            title = novel.title,
+                            author = novel.author,
+                            description = novel.description,
+                            coverUrl = novel.coverUrl ?: "",
+                            chapterCount = novel.chapters.size,
+                            alreadyInLibrary = inLibrary,
+                            targetChapterUrl = res.targetChapterUrl
+                        )
+                        return@launch
+                    }
+                    is IngestionCoordinator.Resolution.MatchedJsPlugin -> {
+                        val match = res.match
+                        _uiState.value = UiState.Fetching(sourceName = match.source.name)
+                        val novel = try {
+                            repository.fetchNovelDetails(match.novelId, match.canonicalNovelUrl)
+                        } catch (e: Exception) {
+                            Logger.e("ImportFromUrl", "fetchNovelDetails failed", e)
+                            null
+                        }
+                        if (novel == null) {
+                            _uiState.value = UiState.Error(
+                                url = url,
+                                message = "We found the source (${match.source.name}) but couldn't " +
+                                        "load this novel. The link may be broken, or the site " +
+                                        "may be temporarily unavailable."
+                            )
+                            return@launch
+                        }
+                        pendingNovel = novel
+                        val inLibrary = repository.isInLibrary(match.novelId)
+                        _uiState.value = UiState.Ready(
+                            novelId = match.novelId,
+                            canonicalUrl = match.canonicalNovelUrl,
+                            sourceName = match.source.name,
+                            title = novel.title,
+                            author = novel.author,
+                            description = novel.description,
+                            coverUrl = novel.coverUrl ?: "",
+                            chapterCount = novel.chapters.size,
+                            alreadyInLibrary = inLibrary
+                        )
+                        return@launch
+                    }
+                }
+            }
+
+            // Fallback when coordinator is not injected (unit tests)
             val resolved = NovelUrlResolver.resolve(url)
             val source = resolved?.let { SourceManager.getSource(it.sourceId) }
 
-            // No registered source owns this URL (or the resolver knows a
-            // source id that's no longer registered) -> treat it as a plain
-            // web page rather than giving up.
             if (resolved == null || source == null) {
                 runWebArticle(url)
                 return@launch
@@ -116,7 +210,6 @@ class ImportFromUrlViewModel(
 
             _uiState.value = UiState.Fetching(sourceName = source.name)
 
-            // Step 2: hit the network for novel details.
             val novel = try {
                 repository.fetchNovelDetails(resolved.novelId, resolved.canonicalUrl)
             } catch (e: Exception) {
@@ -134,7 +227,7 @@ class ImportFromUrlViewModel(
                 return@launch
             }
 
-            // Step 3: check if already in library — changes the CTA label.
+            pendingNovel = novel
             val inLibrary = repository.isInLibrary(resolved.novelId)
 
             _uiState.value = UiState.Ready(
@@ -210,13 +303,10 @@ class ImportFromUrlViewModel(
      */
     fun confirmAdd() {
         val ready = _uiState.value as? UiState.Ready ?: return
+        _uiState.value = UiState.Saving
 
         viewModelScope.launch {
-            // Re-fetch to get the full Novel object with chapters —
-            // we only stored the preview fields in UiState.Ready.
-            // This is a cache hit in practice because repository/source
-            // implementations tend to cache the last getNovelDetails call.
-            val novel = try {
+            val novel = pendingNovel ?: try {
                 repository.fetchNovelDetails(ready.novelId, ready.canonicalUrl)
             } catch (e: Exception) {
                 Logger.e("ImportFromUrl", "confirmAdd refetch failed", e)
@@ -226,6 +316,11 @@ class ImportFromUrlViewModel(
             if (novel != null) {
                 repository.addToLibrary(novel)
             }
+            _uiState.value = UiState.Saved(
+                novelId = ready.novelId,
+                title = ready.title,
+                canonicalUrl = ready.canonicalUrl
+            )
         }
     }
 
@@ -244,9 +339,13 @@ class ImportFromUrlViewModel(
 
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            val coordinator = (appContext as? NovelReaderApplication)
+                ?.ingestionContainer
+                ?.ingestionCoordinator
             return ImportFromUrlViewModel(
                 repository = repository,
-                webImporter = WebPageImporter(appContext)
+                webImporter = WebPageImporter(appContext),
+                ingestionCoordinator = coordinator
             ) as T
         }
     }

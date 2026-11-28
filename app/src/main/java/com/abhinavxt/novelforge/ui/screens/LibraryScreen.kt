@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Restore
@@ -132,6 +133,7 @@ fun LibraryScreen(
     onVocabularyClick: () -> Unit = {},
     /** Hands a pasted URL to the add-from-URL screen. */
     onImportUrlClick: (String) -> Unit = {},
+    onOpenBrowserClick: () -> Unit = {},
     onAnnasArchiveClick: () -> Unit = {},
     onCatalogsClick: () -> Unit = {},
     networkMonitor: NetworkMonitor,
@@ -571,6 +573,16 @@ fun LibraryScreen(
                         onClick = {
                             addMenuExpanded = false
                             showUrlDialog = true
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Open Web Browser") },
+                        leadingIcon = {
+                            Icon(Icons.Default.Public, contentDescription = null)
+                        },
+                        onClick = {
+                            addMenuExpanded = false
+                            onOpenBrowserClick()
                         }
                     )
                 }

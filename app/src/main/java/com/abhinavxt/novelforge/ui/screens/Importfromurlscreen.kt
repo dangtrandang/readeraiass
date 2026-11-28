@@ -74,6 +74,7 @@ fun ImportFromUrlScreen(
     networkMonitor: NetworkMonitor,
     onBackClick: () -> Unit,
     onOpenNovel: (novelId: String, novelUrl: String) -> Unit,
+    onOpenInBrowser: (url: String) -> Unit = {},
     viewModel: ImportFromUrlViewModel = viewModel(
         factory = ImportFromUrlViewModel.Factory(repository, LocalContext.current)
     )
@@ -139,6 +140,7 @@ fun ImportFromUrlScreen(
                         ArticleReadyBlock(
                             article = s.article,
                             onSave = { viewModel.saveArticle() },
+                            onOpenInBrowser = { onOpenInBrowser(s.article.url) },
                             onCancel = onBackClick
                         )
                     }
@@ -146,14 +148,11 @@ fun ImportFromUrlScreen(
                         LoadingBlock("Saving to your library…")
                     }
                     is ImportFromUrlViewModel.UiState.Saved -> {
-                        // Terminal state: hop straight to the new book. Done in
-                        // a LaunchedEffect rather than inside saveArticle() so
-                        // navigation stays out of the ViewModel, and keyed on
-                        // novelId so it fires exactly once.
+                        // Terminal state: hop straight to the new book once DB write completes.
                         LaunchedEffect(s.novelId) {
                             onOpenNovel(
                                 s.novelId,
-                                SourceManager.constructNovelUrl(s.novelId)
+                                s.canonicalUrl.ifBlank { SourceManager.constructNovelUrl(s.novelId) }
                             )
                         }
                         LoadingBlock("Opening \"${s.title}\"…")
@@ -164,6 +163,7 @@ fun ImportFromUrlScreen(
                             message = s.message,
                             url = s.url,
                             onBack = onBackClick,
+                            onOpenInBrowser = { onOpenInBrowser(s.url) },
                             onRetry = if (s.retryable) {
                                 { viewModel.retry() }
                             } else null
@@ -172,10 +172,7 @@ fun ImportFromUrlScreen(
                     is ImportFromUrlViewModel.UiState.Ready -> {
                         ReadyBlock(
                             state = s,
-                            onAdd = {
-                                viewModel.confirmAdd()
-                                onOpenNovel(s.novelId, s.canonicalUrl)
-                            },
+                            onAdd = { viewModel.confirmAdd() },
                             onCancel = onBackClick
                         )
                     }
@@ -210,6 +207,7 @@ private fun ErrorBlock(
     message: String,
     url: String,
     onBack: () -> Unit,
+    onOpenInBrowser: (() -> Unit)? = null,
     onRetry: (() -> Unit)? = null
 ) {
     Column(
@@ -258,6 +256,9 @@ private fun ErrorBlock(
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = onBack) { Text("Close") }
+            if (onOpenInBrowser != null && url.startsWith("http")) {
+                OutlinedButton(onClick = onOpenInBrowser) { Text("Browser") }
+            }
             if (onRetry != null) {
                 Button(onClick = onRetry) { Text("Retry") }
             }
@@ -319,6 +320,9 @@ private fun ReadyBlock(
                     tint = MaterialTheme.colorScheme.tertiary
                 )
             }
+            if (state.targetChapterUrl != null) {
+                InfoChip(label = "From chapter link")
+            }
         }
 
         if (state.description.isNotBlank()) {
@@ -366,6 +370,7 @@ private fun ReadyBlock(
 private fun ArticleReadyBlock(
     article: WebArticle,
     onSave: () -> Unit,
+    onOpenInBrowser: () -> Unit,
     onCancel: () -> Unit
 ) {
     Column(
@@ -442,8 +447,10 @@ private fun ArticleReadyBlock(
             horizontalArrangement = Arrangement.End
         ) {
             OutlinedButton(onClick = onCancel) { Text("Cancel") }
-            Spacer(Modifier.size(12.dp))
-            Button(onClick = onSave) { Text("Add to library") }
+            Spacer(Modifier.size(8.dp))
+            OutlinedButton(onClick = onOpenInBrowser) { Text("Browser") }
+            Spacer(Modifier.size(8.dp))
+            Button(onClick = onSave) { Text("Save page") }
         }
 
         Spacer(Modifier.height(24.dp))

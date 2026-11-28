@@ -228,6 +228,16 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
             return "import_from_url/$encoded"
         }
     }
+
+    object Browser : Screen(
+        route = "browser?url={url}",
+        title = "Browser",
+        icon = Icons.Default.Search
+    ) {
+        fun createRoute(url: String = ""): String =
+            if (url.isBlank()) "browser"
+            else "browser?url=${URLEncoder.encode(url.trim(), "UTF-8")}"
+    }
 }
 
 private fun constructNovelUrl(novelId: String): String {
@@ -445,6 +455,9 @@ fun NavigationHost(
                             },
                             onImportUrlClick = { url ->
                                 navController.navigate(Screen.ImportFromUrl.createRoute(url))
+                            },
+                            onOpenBrowserClick = {
+                                navController.navigate(Screen.Browser.createRoute())
                             },
                             onAnnasArchiveClick = {
                                 navController.navigate(Screen.AnnasArchive.createRoute())
@@ -802,6 +815,37 @@ fun NavigationHost(
                             // back from the reader.
                             navController.navigate(Screen.Detail.createRoute(novelId, novelUrl)) {
                                 popUpTo(Screen.ImportFromUrl.route) { inclusive = true }
+                            }
+                        },
+                        onOpenInBrowser = { targetUrl ->
+                            navController.navigate(Screen.Browser.createRoute(targetUrl))
+                        }
+                    )
+                }
+
+                composable(
+                    route = Screen.Browser.route,
+                    arguments = listOf(
+                        navArgument("url") {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        }
+                    )
+                ) { backStackEntry ->
+                    val rawUrl = backStackEntry.arguments?.getString("url").orEmpty()
+                    val decodedUrl = if (rawUrl.isBlank()) "" else URLDecoder.decode(rawUrl, "UTF-8")
+                    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                        as com.abhinavxt.novelforge.NovelReaderApplication
+                    BrowserScreen(
+                        initialUrl = decodedUrl,
+                        coordinator = app.ingestionCoordinator,
+                        analyzer = app.aiSiteAnalyzer,
+                        validator = app.siteProfileValidator,
+                        repository = repository,
+                        onBackClick = { navController.popBackStack() },
+                        onOpenNovel = { novelId, novelUrl, _ ->
+                            navController.navigate(Screen.Detail.createRoute(novelId, novelUrl)) {
+                                popUpTo(Screen.Browser.route) { inclusive = true }
                             }
                         }
                     )
