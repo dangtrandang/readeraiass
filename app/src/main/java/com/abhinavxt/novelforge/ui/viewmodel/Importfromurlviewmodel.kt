@@ -6,7 +6,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.abhinavxt.novelforge.NovelReaderApplication
 import com.abhinavxt.novelforge.data.NovelRepository
+import com.abhinavxt.novelforge.data.ai.siteanalyzer.AiSiteAnalyzer
 import com.abhinavxt.novelforge.data.ingestion.IngestionCoordinator
+import com.abhinavxt.novelforge.data.ingestion.PageKind
+import com.abhinavxt.novelforge.data.ingestion.SiteProfile
+import com.abhinavxt.novelforge.data.ingestion.SiteProfileStatus
+import com.abhinavxt.novelforge.data.ingestion.SiteProfileValidator
 import com.abhinavxt.novelforge.data.model.Novel
 import com.abhinavxt.novelforge.data.source.NovelUrlResolver
 import com.abhinavxt.novelforge.data.source.SourceManager
@@ -43,7 +48,9 @@ import kotlinx.coroutines.launch
 class ImportFromUrlViewModel(
     private val repository: NovelRepository,
     private val webImporter: WebPageImporter,
-    private val ingestionCoordinator: IngestionCoordinator? = null
+    private val ingestionCoordinator: IngestionCoordinator? = null,
+    private val aiAnalyzer: AiSiteAnalyzer? = null,
+    private val profileValidator: SiteProfileValidator? = null
 ) : ViewModel() {
 
     sealed class UiState {
@@ -128,6 +135,7 @@ class ImportFromUrlViewModel(
                         return@launch
                     }
                     is IngestionCoordinator.Resolution.Unrecognized -> {
+                        if (tryAutoOnboardAndFetch(res.normalizedUrl)) return@launch
                         runWebArticle(res.normalizedUrl)
                         return@launch
                     }
@@ -140,13 +148,15 @@ class ImportFromUrlViewModel(
                             null
                         }
                         if (novel == null || novel.chapters.isEmpty()) {
+                            if (tryAutoOnboardAndFetch(url)) return@launch
                             _uiState.value = UiState.Error(
                                 url = url,
-                                message = "Không lấy được danh sách chương tự động cho trang này (có thể do tường lửa hoặc hồ sơ cũ). " +
-                                        "Hãy bấm \"Trình duyệt\" bên dưới rồi bấm \"+ Nhập truyện này\" để AI tự nhận diện."
+                                message = "Trang web cần đăng nhập hoặc xác thực thủ công để đọc danh sách chương. " +
+                                        "Hãy bấm \"Mở Trình duyệt\" bên dưới để mở trang rồi bấm \"+ Nhập truyện này\"."
                             )
                             return@launch
                         }
+                        ensureChapterRulesHealthy(res.profile, novel)
                         pendingNovel = novel
                         val inLibrary = repository.isInLibrary(res.novelId)
                         _uiState.value = UiState.Ready(
@@ -324,6 +334,111 @@ class ImportFromUrlViewModel(
         }
     }
 
+    /**
+     * Unified auto-onboarding inside "Thêm truyện từ URL": fetches the page (falling back to
+     * headless WebView automatically on 403/503), uses [AiSiteAnalyzer] to learn Novel/TOC +
+     * Chapter 1 rules when needed, and transitions straight to [UiState.Ready].
+     */
+    private suspend fun tryAutoOnboardAndFetch(rawUrl: String): Boolean {
+        val coordinator = ingestionCoordinator ?: return false
+        val analyzer = aiAnalyzer ?: return false
+        val validator = profileValidator ?: return false
+        val normalized = NovelUrlResolver.normalize(rawUrl) ?: return false
+        val domain = SiteProfile.domainFromUrl(normalized) ?: return false
+        if (!analyzer.let { true }) return false
+
+        _uiState.value = UiState.Fetching(sourceName = "AI đang nhận diện $domain")
+        val fetcher: suspend (String) -> String? = { u ->
+            coordinator.extractionEngine.fetchHtml(u, "auto", forceWebView = false)
+        }
+        val initialHtml = fetcher(normalized) ?: return false
+        var profile = coordinator.profileStore.getForDomain(domain)
+        val detectedKind = coordinator.extractionEngine.detectLikelyPageKind(normalized, initialHtml)
+
+        var targetNovelUrl = normalized
+        var targetNovelHtml = initialHtml
+
+        if (detectedKind == PageKind.CHAPTER) {
+            val chLearn = analyzer.analyzeChapterPage(domain, normalized, initialHtml, profile)
+            if (chLearn is AiSiteAnalyzer.AnalysisResult.Success) {
+                profile = coordinator.saveAndRegisterProfile(
+                    chLearn.draft.copy(verificationStatus = SiteProfileStatus.VERIFIED)
+                )
+                val tocUrl = coordinator.extractionEngine.resolveNovelUrlFromChapterHtml(normalized, initialHtml, profile)
+                if (tocUrl != null) {
+                    fetcher(tocUrl)?.let {
+                        targetNovelUrl = tocUrl
+                        targetNovelHtml = it
+                    }
+                }
+            } else {
+                return false
+            }
+        }
+
+        var feedback: String? = null
+        var learned = false
+        for (attempt in 1..2) {
+            val nvRes = analyzer.analyzeNovelAndTocPage(domain, targetNovelUrl, targetNovelHtml, profile, feedback)
+            if (nvRes !is AiSiteAnalyzer.AnalysisResult.Success) break
+            val v = validator.validateNovelPage(targetNovelUrl, targetNovelHtml, nvRes.draft, fetcher)
+            if (v.chapterCount > 0) {
+                profile = coordinator.saveAndRegisterProfile(
+                    nvRes.draft.copy(verificationStatus = SiteProfileStatus.VERIFIED)
+                )
+                learned = true
+                break
+            }
+            feedback = v.issues.joinToString("; ")
+        }
+        if (!learned || profile == null) return false
+
+        val resolved = coordinator.resolveUrl(targetNovelUrl, targetNovelHtml, fetcher)
+            as? IngestionCoordinator.Resolution.MatchedSiteProfile ?: return false
+        val novel = coordinator.fetchNovel(resolved, targetNovelHtml, fetcher)
+            ?.takeIf { it.chapters.isNotEmpty() } ?: return false
+
+        ensureChapterRulesHealthy(profile, novel)
+        pendingNovel = novel
+        val inLibrary = repository.isInLibrary(resolved.novelId)
+        _uiState.value = UiState.Ready(
+            novelId = resolved.novelId,
+            canonicalUrl = resolved.canonicalNovelUrl,
+            sourceName = resolved.source.name,
+            title = novel.title,
+            author = novel.author,
+            description = novel.description,
+            coverUrl = novel.coverUrl ?: "",
+            chapterCount = novel.chapters.size,
+            alreadyInLibrary = inLibrary,
+            targetChapterUrl = if (normalized != resolved.canonicalNovelUrl) normalized else resolved.targetChapterUrl
+        )
+        return true
+    }
+
+    private suspend fun ensureChapterRulesHealthy(profile: SiteProfile, novel: Novel) {
+        val coordinator = ingestionCoordinator ?: return
+        val analyzer = aiAnalyzer ?: return
+        val validator = profileValidator ?: return
+        val needsHeal = profile.chapterContentRules.contentSelector.isBlank() ||
+            (profile.novelInfoRules.descriptionSelector.isNotBlank() &&
+                profile.chapterContentRules.contentSelector == profile.novelInfoRules.descriptionSelector)
+        if (!needsHeal || novel.chapters.isEmpty()) return
+
+        val sampleUrl = novel.chapters.first().url
+        val sampleHtml = coordinator.extractionEngine.fetchHtml(sampleUrl, profile.charsetMode, profile.requiresWebView)
+            ?: return
+        val chRes = analyzer.analyzeChapterPage(profile.normalizedDomain, sampleUrl, sampleHtml, profile)
+        if (chRes is AiSiteAnalyzer.AnalysisResult.Success) {
+            val cv = validator.validateChapterPage(sampleUrl, sampleHtml, chRes.draft)
+            if (cv.valid) {
+                coordinator.saveAndRegisterProfile(
+                    chRes.draft.copy(verificationStatus = SiteProfileStatus.VERIFIED)
+                )
+            }
+        }
+    }
+
     private fun hostOf(url: String): String = try {
         java.net.URI(url).host?.removePrefix("www.").orEmpty()
     } catch (e: Exception) {
@@ -339,13 +454,13 @@ class ImportFromUrlViewModel(
 
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            val coordinator = (appContext as? NovelReaderApplication)
-                ?.ingestionContainer
-                ?.ingestionCoordinator
+            val app = appContext as? NovelReaderApplication
             return ImportFromUrlViewModel(
                 repository = repository,
                 webImporter = WebPageImporter(appContext),
-                ingestionCoordinator = coordinator
+                ingestionCoordinator = app?.ingestionContainer?.ingestionCoordinator,
+                aiAnalyzer = app?.aiContainer?.aiSiteAnalyzer,
+                profileValidator = app?.ingestionContainer?.siteProfileValidator
             ) as T
         }
     }

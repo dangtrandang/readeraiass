@@ -192,8 +192,14 @@ class NovelDetailViewModel(
         val novel = mergeOnlineAndSavedNovel(fetched, saved)
 
         if (novel != null) {
-            if (isInLibrary && saved != null && novel.chapters.size > saved.chapters.size) {
-                runCatching { repository.prepareForDownload(novel) }
+            if (isInLibrary && saved != null && (
+                    novel.chapters.size > saved.chapters.size ||
+                        novel.title != saved.title ||
+                        novel.coverUrl != saved.coverUrl ||
+                        novel.author != saved.author
+                    )
+            ) {
+                runCatching { repository.addToLibrary(novel) }
             }
             // One query for all downloaded ids instead of one query per
             // chapter — the old loop was N single-row DB hits for an

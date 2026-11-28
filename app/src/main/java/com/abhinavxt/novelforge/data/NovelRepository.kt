@@ -107,7 +107,19 @@ class NovelRepository(
 
     suspend fun addToLibrary(novel: Novel) {
         database.withTransaction {
-            val novelEntity = novel.toEntity()
+            val existing = novelDao.getNovelById(novel.id)
+            val novelEntity = if (existing != null) {
+                novel.toEntity().copy(
+                    addedToLibraryAt = existing.addedToLibraryAt,
+                    previousTotalChapters = existing.previousTotalChapters,
+                    readingStatus = existing.readingStatus,
+                    readerSettingsJson = existing.readerSettingsJson,
+                    translate = existing.translate,
+                    language = existing.language
+                )
+            } else {
+                novel.toEntity()
+            }
             novelDao.insertNovel(novelEntity)
 
             val chapterEntities = novel.chapters.map { chapter ->
@@ -119,7 +131,11 @@ class NovelRepository(
                     url = chapter.url
                 )
             }
-            chapterDao.insertChapters(chapterEntities)
+            if (existing != null) {
+                chapterDao.insertChaptersIfAbsent(chapterEntities)
+            } else {
+                chapterDao.insertChapters(chapterEntities)
+            }
         }
     }
 

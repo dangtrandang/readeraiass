@@ -571,16 +571,6 @@ fun LibraryScreen(
                             showUrlDialog = true
                         }
                     )
-                    DropdownMenuItem(
-                        text = { Text("Mở trình duyệt thêm truyện") },
-                        leadingIcon = {
-                            Icon(Icons.Default.Public, contentDescription = null)
-                        },
-                        onClick = {
-                            addMenuExpanded = false
-                            onOpenBrowserClick()
-                        }
-                    )
                 }
             }
         }

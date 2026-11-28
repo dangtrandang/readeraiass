@@ -89,16 +89,30 @@ fun BrowserScreen(
     }
     var loadProgress by remember { mutableIntStateOf(0) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var pendingCapture by remember { mutableStateOf<((url: String, html: String) -> Unit)?>(null) }
 
-    fun captureDom(onCaptured: (url: String, html: String) -> Unit) {
-        val wv = webViewRef ?: return
-        val current = wv.url ?: addressText
+    fun extractLiveDom(wv: WebView, fallbackUrl: String, onCaptured: (url: String, html: String) -> Unit) {
+        val current = wv.url?.takeIf { it.startsWith("http") } ?: fallbackUrl
         wv.evaluateJavascript("document.documentElement.outerHTML") { raw ->
             val decoded = runCatching {
                 JsonParser.parseString(raw).asString
             }.getOrDefault("")
             onCaptured(current, decoded)
         }
+    }
+
+    fun captureDom(onCaptured: (url: String, html: String) -> Unit) {
+        val wv = webViewRef ?: return
+        val typedTarget = NovelUrlResolver.normalize(addressText) ?: addressText.trim()
+        val loadedUrl = wv.url?.let { NovelUrlResolver.normalize(it) ?: it }.orEmpty()
+        // If user pasted a URL into the address bar without pressing keyboard Go yet, load it first!
+        if (typedTarget.startsWith("http") && loadedUrl != typedTarget) {
+            addressText = typedTarget
+            pendingCapture = onCaptured
+            wv.loadUrl(typedTarget)
+            return
+        }
+        extractLiveDom(wv, typedTarget, onCaptured)
     }
 
     LaunchedEffect(actionState) {
@@ -117,6 +131,17 @@ fun BrowserScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("Nhập địa chỉ trang web…") },
+                        trailingIcon = {
+                            IconButton(onClick = {
+                                val normalized = NovelUrlResolver.normalize(addressText) ?: addressText.trim()
+                                if (normalized.startsWith("http")) {
+                                    addressText = normalized
+                                    webViewRef?.loadUrl(normalized)
+                                }
+                            }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Đi tới liên kết")
+                            }
+                        },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                         keyboardActions = KeyboardActions(
                             onGo = {
@@ -237,6 +262,13 @@ fun BrowserScreen(
                                 if (!url.isNullOrBlank()) {
                                     addressText = url
                                     viewModel.onPageUrlChanged(url)
+                                }
+                                val callback = pendingCapture
+                                if (callback != null && view != null && !url.isNullOrBlank() && url.startsWith("http")) {
+                                    pendingCapture = null
+                                    view.postDelayed({
+                                        extractLiveDom(view, url, callback)
+                                    }, 350L)
                                 }
                             }
                         }

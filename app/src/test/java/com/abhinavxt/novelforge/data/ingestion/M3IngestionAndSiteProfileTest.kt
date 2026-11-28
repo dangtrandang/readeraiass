@@ -460,22 +460,35 @@ class M3IngestionAndSiteProfileTest {
         val infoHtml = """
             <html>
               <head>
+                <title>言教授要撞坏了_言教授要撞坏了最新章节_笔趣阁</title>
+                <meta property="og:title" content="言教授要撞坏了"/>
                 <meta property="og:image" content="https://img.biquge.tw/204/204486/204486s.jpg"/>
               </head>
               <body>
-                <div class="book">
-                  <div class="cover"><img src="/static/nocover.jpg" data-original="https://img.biquge.tw/204/204486/204486s.jpg"/></div>
-                  <div class="right">
-                    <h1><a>测试末世小说</a></h1>
-                    <h2><span><a>测试作者</a></span></h2>
+                <div class="book-detail">
+                  <div class="pic"><img src="https://img.biquge.tw/204/204486/204486s.jpg"/></div>
+                  <div class="info">
+                    <h1>言教授要撞坏了</h1>
+                    <p>作者：野风wind</p>
                   </div>
-                  <div class="intro">这是一段简介。</div>
+                  <div class="intro">主角：阮谊言征。简介正文。</div>
                 </div>
                 <div class="chapterlist">
                   <a href="/book/204486/101.html">第1章 开始</a>
                   <a href="/book/204486/102.html">第2章 觉醒</a>
                 </div>
-                <div class="more"><a href="/book/204486/">查看完整目录</a></div>
+                <div class="more"><a href="/book/204486/">章节目录</a></div>
+                <div class="recommend-box">
+                  <h3>推荐阅读</h3>
+                  <div class="book">
+                    <div class="cover"><img src="https://img.biquge.tw/999/wrong_cover.jpg"/></div>
+                    <div class="right">
+                      <h1><a href="/book/999999.html">超级小婿</a></h1>
+                      <h2><span><a href="/author/other">错误作者</a></span></h2>
+                    </div>
+                    <div class="intro">错误简介</div>
+                  </div>
+                </div>
               </body>
             </html>
         """.trimIndent()
@@ -513,7 +526,10 @@ class M3IngestionAndSiteProfileTest {
             }
         )
         assertNotNull(novel)
-        assertEquals("https://img.biquge.tw/204/204486/204486s.jpg", novel!!.coverUrl)
+        assertEquals("言教授要撞坏了", novel!!.title)
+        assertEquals("野风wind", novel.author)
+        assertEquals("https://img.biquge.tw/204/204486/204486s.jpg", novel.coverUrl)
+        assertEquals("主角：阮谊言征。简介正文。", novel.description)
         assertEquals(50, novel.chapters.size)
         assertEquals("第1章 内容", novel.chapters.first().title)
     }

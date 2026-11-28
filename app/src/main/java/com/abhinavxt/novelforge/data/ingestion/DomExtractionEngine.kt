@@ -251,18 +251,16 @@ class DomExtractionEngine(
     ): Novel? {
         val html = initialHtml ?: pageFetcher(novelUrl) ?: return null
         val doc = Jsoup.parse(html, novelUrl)
+        val metaDoc = stripRecommendationSections(doc.clone())
 
         val info = profile.novelInfoRules
-        val title = selectText(doc, info.titleSelector)
-            .ifBlank { doc.title().substringBefore(" - ").substringBefore("_").trim() }
-            .ifBlank { "Untitled" }
-        val author = selectText(doc, info.authorSelector)
-            .replace(AUTHOR_PREFIX_REGEX, "")
-            .trim()
-            .ifBlank { "Unknown" }
-        val description = selectText(doc, info.descriptionSelector)
-        val status = selectText(doc, info.statusSelector).ifBlank { "Ongoing" }
-        val coverUrl = selectCoverUrl(doc, info.coverSelector)
+        val title = extractCanonicalTitle(doc, metaDoc, info.titleSelector)
+        val author = extractCanonicalAuthor(doc, metaDoc, info.authorSelector)
+        val description = extractCanonicalDescription(doc, metaDoc, info.descriptionSelector)
+        val status = metaContent(doc, "meta[property=og:novel:status]")
+            .ifBlank { selectTextWithLinkFallback(metaDoc, info.statusSelector) }
+            .ifBlank { "Ongoing" }
+        val coverUrl = extractCanonicalCoverUrl(doc, metaDoc, info.coverSelector)
 
         val tocRules = profile.tocRules
         val chPatternRegex = profile.chapterContentRules.chapterUrlPattern.trim()
@@ -335,6 +333,12 @@ class DomExtractionEngine(
             if (chapterUrlRegex != null && chapterUrlRegex.containsMatchIn(href)) return false
             return true
         }
+
+        // OpenGraph canonical TOC URL (standard across Biquge / PTWXZ / Jieqi novel pages)
+        val ogReadUrl = doc.selectFirst("meta[property=og:novel:read_url]")
+            ?.let { it.absUrl("content").ifBlank { it.attr("content").trim() } }
+            .orEmpty()
+        if (isValidTocCandidate(ogReadUrl)) return ogReadUrl
 
         if (configuredSelector.isNotBlank()) {
             val candidates = runCatching { doc.select(configuredSelector) }.getOrNull().orEmpty()
@@ -489,7 +493,99 @@ class DomExtractionEngine(
         return runCatching { doc.selectFirst(sel)?.text()?.trim().orEmpty() }.getOrDefault("")
     }
 
-    private fun selectCoverUrl(doc: Document, selector: String): String? {
+    private fun stripRecommendationSections(doc: Document): Document {
+        runCatching {
+            doc.select(".tuijian, #tuijian, [class*=recommend], [id*=recommend], [class*=hotbook], [class*=hot-list]").remove()
+            for (heading in doc.select("h2, h3, h4, dt, .title, .hd, .bar")) {
+                if (RECOMMENDATION_HEADING_REGEX.containsMatchIn(heading.ownText().ifBlank { heading.text() })) {
+                    val parent = heading.parent()
+                    if (parent != null && parent.tagName() != "body" && parent.selectFirst("h1") == null) {
+                        parent.remove()
+                    } else {
+                        var sib = heading.nextElementSibling()
+                        heading.remove()
+                        while (sib != null) {
+                            val next = sib.nextElementSibling()
+                            sib.remove()
+                            sib = next
+                        }
+                    }
+                }
+            }
+        }
+        return doc
+    }
+
+    private fun metaContent(doc: Document, selector: String): String =
+        runCatching { doc.selectFirst(selector)?.attr("content")?.trim().orEmpty() }.getOrDefault("")
+
+    private fun selectTextWithLinkFallback(doc: Document, selector: String): String {
+        val sel = selector.trim()
+        if (sel.isEmpty()) return ""
+        val direct = selectText(doc, sel)
+        if (direct.isNotBlank()) return direct
+        // A selector learned on a TOC subpage (e.g. `.book .right h1 a`) misses on the book info page
+        // where `<h1>` is plain text without an `<a>` child.
+        if (sel.endsWith(" a")) {
+            return selectText(doc, sel.removeSuffix(" a").trim())
+        }
+        return ""
+    }
+
+    private fun extractCanonicalTitle(doc: Document, metaDoc: Document, titleSelector: String): String {
+        val ogBookName = metaContent(doc, "meta[property=og:novel:book_name]")
+        if (ogBookName.isNotBlank()) return ogBookName
+
+        val headTitle = metaContent(doc, "meta[property=og:title]").ifBlank { doc.title().trim() }
+        val topH1 = metaDoc.selectFirst("h1")?.text()?.trim().orEmpty()
+        val selectorTitle = selectTextWithLinkFallback(metaDoc, titleSelector)
+
+        if (selectorTitle.isNotBlank()) {
+            // Guard against matching a sidebar / recommendation book title not present in <title>
+            val mismatchedWithHead = headTitle.isNotBlank() &&
+                !headTitle.contains(selectorTitle) &&
+                topH1.isNotBlank() &&
+                headTitle.contains(topH1)
+            return if (mismatchedWithHead) topH1 else selectorTitle
+        }
+        if (topH1.isNotBlank()) return topH1
+        return headTitle
+            .substringBefore("_")
+            .substringBefore(" - ")
+            .substringBefore("最新章节")
+            .substringBefore("(")
+            .substringBefore("（")
+            .trim()
+            .ifBlank { "Untitled" }
+    }
+
+    private fun extractCanonicalAuthor(doc: Document, metaDoc: Document, authorSelector: String): String {
+        val ogAuthor = metaContent(doc, "meta[property=og:novel:author]")
+        if (ogAuthor.isNotBlank()) return ogAuthor.replace(AUTHOR_PREFIX_REGEX, "").trim()
+
+        val selected = selectTextWithLinkFallback(metaDoc, authorSelector)
+            .replace(AUTHOR_PREFIX_REGEX, "")
+            .trim()
+        if (selected.isNotBlank()) return selected
+
+        val bodyAuthor = INLINE_AUTHOR_REGEX.find(metaDoc.text())?.groupValues?.getOrNull(1)?.trim().orEmpty()
+        return bodyAuthor.ifBlank { "Unknown" }
+    }
+
+    private fun extractCanonicalDescription(doc: Document, metaDoc: Document, descriptionSelector: String): String {
+        val selected = selectText(metaDoc, descriptionSelector)
+        if (selected.isNotBlank()) return selected
+        val ogDesc = metaContent(doc, "meta[property=og:description]")
+            .ifBlank { metaContent(doc, "meta[name=description]") }
+        if (ogDesc.isNotBlank()) return ogDesc
+        val leafSelector = descriptionSelector.trim().substringAfterLast(' ').takeIf { it.startsWith(".") || it.startsWith("#") }
+        if (leafSelector != null) {
+            selectText(metaDoc, leafSelector).takeIf { it.isNotBlank() }?.let { return it }
+        }
+        return selectText(metaDoc, ".intro, #intro, .book-intro, .synopsis")
+    }
+
+    private fun extractCanonicalCoverUrl(doc: Document, metaDoc: Document, selector: String): String? {
         fun extractFromElement(el: org.jsoup.nodes.Element?): String? {
             if (el == null) return null
             val candidates = listOf(
@@ -508,22 +604,31 @@ class DomExtractionEngine(
             }
         }
 
+        // 1. Canonical OpenGraph novel cover in <head> (immune to sidebar / recommendation cards!)
+        for (ogSel in listOf("meta[property=og:novel:image]", "meta[property=og:image]", "meta[name=og:image]")) {
+            val ogUrl = extractFromElement(doc.selectFirst(ogSel))
+            if (ogUrl != null && !SITE_LOGO_REGEX.containsMatchIn(ogUrl)) {
+                return ogUrl
+            }
+        }
+
+        // 2. Configured selector on recommendation-stripped metaDoc
         val sel = selector.trim()
         if (sel.isNotEmpty()) {
-            extractFromElement(runCatching { doc.selectFirst(sel) }.getOrNull())?.let { return it }
+            extractFromElement(runCatching { metaDoc.selectFirst(sel) }.getOrNull())?.let { return it }
         }
-        // Universal fallbacks (og:image meta tags and common book cover containers)
+
+        // 3. Common book cover containers on metaDoc
         val fallbackSelectors = listOf(
-            "meta[property=og:image]",
-            "meta[name=og:image]",
             "#fmimg img",
             ".book-img img",
-            ".book .cover img",
             ".book-info img",
+            ".detail img",
+            ".book .cover img",
             ".cover img"
         )
         for (fb in fallbackSelectors) {
-            extractFromElement(doc.selectFirst(fb))?.let { return it }
+            extractFromElement(metaDoc.selectFirst(fb))?.let { return it }
         }
         return null
     }
@@ -545,6 +650,12 @@ class DomExtractionEngine(
             Regex("/\\d{4,}\\.html?$")
         private val COVER_PLACEHOLDER_REGEX =
             Regex("(?:nocover|noimg|default[_-]?cover|blank\\.gif|loading\\.gif)", RegexOption.IGNORE_CASE)
+        private val SITE_LOGO_REGEX =
+            Regex("(?:^|/)(?:logo|favicon|site[_-]?icon|banner)(?:[._-]|$)", RegexOption.IGNORE_CASE)
+        private val RECOMMENDATION_HEADING_REGEX =
+            Regex("(?:推荐阅读|猜你喜欢|热门推荐|同类推荐|相关推荐|新书推荐|recommended\\s+for\\s+you)", RegexOption.IGNORE_CASE)
+        private val INLINE_AUTHOR_REGEX =
+            Regex("(?:作\\s*者|tác\\s*giả|author)\\s*[:：]\\s*([^\\s|<>/]{1,30})", RegexOption.IGNORE_CASE)
 
         fun chapterIdFor(novelId: String, chapterUrl: String): String {
             val digest = MessageDigest.getInstance("SHA-1").digest(chapterUrl.toByteArray(Charsets.UTF_8))
