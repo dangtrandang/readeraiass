@@ -131,16 +131,18 @@ class IngestionCoordinator(
     suspend fun fetchNovel(
         resolution: Resolution,
         initialHtml: String? = null,
-        pageFetcher: suspend (String) -> String? = { u -> extractionEngine.fetchHtml(u) }
+        pageFetcher: (suspend (String) -> String?)? = null
     ): Novel? = when (resolution) {
         is Resolution.MatchedSiteProfile -> {
             val useInitial = if (resolution.targetChapterUrl == null) initialHtml else null
+            val effectiveFetcher = pageFetcher
+                ?: { u -> extractionEngine.fetchHtml(u, resolution.profile.charsetMode, resolution.profile.requiresWebView) }
             extractionEngine.extractNovel(
                 novelId = resolution.novelId,
                 novelUrl = resolution.canonicalNovelUrl,
                 profile = resolution.profile,
                 initialHtml = useInitial,
-                pageFetcher = pageFetcher
+                pageFetcher = effectiveFetcher
             )
         }
         is Resolution.MatchedJsPlugin -> {
@@ -159,7 +161,7 @@ class IngestionCoordinator(
         chapterTitle: String,
         chapterUrl: String,
         profile: SiteProfile,
-        pageFetcher: suspend (String) -> String? = { u -> extractionEngine.fetchHtml(u, profile.charsetMode) }
+        pageFetcher: suspend (String) -> String? = { u -> extractionEngine.fetchHtml(u, profile.charsetMode, profile.requiresWebView) }
     ): String? {
         val extracted = extractionEngine.extractChapter(
             chapterUrl = chapterUrl,

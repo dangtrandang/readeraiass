@@ -141,7 +141,16 @@ fun BrowserScreen(
         },
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                val profile = activeProfile
+                val hasCompleteRules = profile != null &&
+                    profile.tocRules.chapterLinkSelector.isNotBlank() &&
+                    profile.chapterContentRules.contentSelector.isNotBlank() &&
+                    profile.chapterContentRules.contentSelector != profile.novelInfoRules.descriptionSelector
+
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -155,48 +164,34 @@ fun BrowserScreen(
                                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Tiến tới")
                             }
                         }
-                        AssistChip(
-                            onClick = {},
-                            label = {
-                                Text(
-                                    text = activeProfile?.let { "Hồ sơ: ${it.domain} (v${it.profileVersion})" }
-                                        ?: "Chưa có Hồ sơ trang",
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                        Text(
+                            text = when {
+                                hasCompleteRules -> "✅ Đã hỗ trợ ${profile?.domain} — Bấm \"Nhập truyện này\""
+                                profile != null -> "⚠️ Hồ sơ ${profile.domain} chưa đủ — Bấm \"Nhập truyện này\" để AI tự sửa"
+                                else -> "Mở trang truyện bất kỳ rồi bấm \"Nhập truyện này\""
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(start = 4.dp)
                         )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        val compactPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
                         OutlinedButton(
                             onClick = {
                                 captureDom { url, html ->
-                                    viewModel.analyzeCurrentPage(url, html, isChapterPage = false)
+                                    viewModel.analyzePageAuto(url, html)
                                 }
                             },
-                            contentPadding = compactPadding,
-                            modifier = Modifier.weight(1f)
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
                         ) {
                             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("AI Truyện", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                captureDom { url, html ->
-                                    viewModel.analyzeCurrentPage(url, html, isChapterPage = true)
-                                }
-                            },
-                            contentPadding = compactPadding,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("AI Chương", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                            Text("AI Học lại", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                         }
                         Button(
                             onClick = {
@@ -204,12 +199,12 @@ fun BrowserScreen(
                                     viewModel.importCurrentPage(url, html)
                                 }
                             },
-                            contentPadding = compactPadding,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Nhập", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Nhập truyện này", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                         }
                     }
                 }

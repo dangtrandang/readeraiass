@@ -178,6 +178,7 @@ class NovelDetailViewModel(
 
     private suspend fun loadOnlineNovel() {
         val isInLibrary = repository.isInLibrary(novelId)
+        val saved = if (isInLibrary) repository.getSavedNovelWithChapters(novelId) else null
         // Offline or with the source down, a library book still opens from
         // its saved chapter list, so its downloaded chapters stay readable.
         val fetched = try {
@@ -188,10 +189,12 @@ class NovelDetailViewModel(
             Logger.w("NovelDetailVM", "Fetching novel details failed: ${e.message}")
             null
         }
-        val novel = fetched
-            ?: if (isInLibrary) repository.getSavedNovelWithChapters(novelId)?.takeIf { it.chapters.isNotEmpty() } else null
+        val novel = mergeOnlineAndSavedNovel(fetched, saved)
 
         if (novel != null) {
+            if (isInLibrary && saved != null && novel.chapters.size > saved.chapters.size) {
+                runCatching { repository.prepareForDownload(novel) }
+            }
             // One query for all downloaded ids instead of one query per
             // chapter — the old loop was N single-row DB hits for an
             // N-chapter novel (2,000+ for long webnovels).
@@ -215,8 +218,37 @@ class NovelDetailViewModel(
             calculateEstimatedTime(novelWithDownloadStatus)
             refreshAudioExportStatus()
         } else {
-            _uiState.value = NovelDetailUiState.Error("Failed to load novel")
+            _uiState.value = NovelDetailUiState.Error("Không thể tải thông tin truyện")
         }
+    }
+
+    /**
+     * Protects saved library chapters and metadata when an online source returns 0 chapters
+     * (e.g. Cloudflare challenge, offline, or broken SiteProfile selector) or missing cover/synopsis.
+     */
+    private fun mergeOnlineAndSavedNovel(fetched: Novel?, saved: Novel?): Novel? {
+        if (fetched == null) return saved
+        if (saved == null) return fetched
+        val mergedChapters = when {
+            fetched.chapters.isEmpty() -> saved.chapters
+            saved.chapters.isEmpty() -> fetched.chapters
+            fetched.chapters.size < saved.chapters.size -> {
+                val existingIds = saved.chapters.map { it.id }.toHashSet()
+                val existingUrls = saved.chapters.map { it.url }.toHashSet()
+                val extra = fetched.chapters.filter { it.id !in existingIds && it.url !in existingUrls }
+                if (extra.isEmpty()) saved.chapters
+                else (saved.chapters + extra).mapIndexed { idx, ch -> ch.copy(number = idx + 1) }
+            }
+            else -> fetched.chapters
+        }
+        return fetched.copy(
+            title = fetched.title.takeIf { it.isNotBlank() && it != "Untitled" } ?: saved.title,
+            author = fetched.author.takeIf { it.isNotBlank() && it != "Unknown" } ?: saved.author,
+            coverUrl = fetched.coverUrl?.takeIf { it.isNotBlank() } ?: saved.coverUrl,
+            description = fetched.description.takeIf { it.isNotBlank() } ?: saved.description,
+            status = fetched.status.takeIf { it.isNotBlank() } ?: saved.status,
+            chapters = mergedChapters
+        )
     }
 
     /**

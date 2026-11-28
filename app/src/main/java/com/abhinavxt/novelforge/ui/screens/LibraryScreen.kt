@@ -562,7 +562,7 @@ fun LibraryScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Lưu trang web") },
+                        text = { Text("Thêm truyện từ URL") },
                         leadingIcon = {
                             Icon(Icons.Default.Link, contentDescription = null)
                         },
@@ -572,7 +572,7 @@ fun LibraryScreen(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Mở trình duyệt web") },
+                        text = { Text("Mở trình duyệt thêm truyện") },
                         leadingIcon = {
                             Icon(Icons.Default.Public, contentDescription = null)
                         },
@@ -1620,12 +1620,11 @@ private fun SaveWebPageDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Lưu trang web") },
+        title = { Text("Thêm truyện từ URL") },
         text = {
             Column {
                 Text(
-                    text = "Dán liên kết để NovelForge trích xuất nội dung " +
-                            "và thêm vào thư viện của bạn.",
+                    text = "Dán liên kết trang giới thiệu hoặc mục lục truyện. Nếu trang mới hoặc có tường lửa, app sẽ hỗ trợ mở trong Trình duyệt để AI tự nhận diện.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

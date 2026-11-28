@@ -66,8 +66,33 @@ class DomExtractionEngine(
             } else 0
             if (hasChapterBody && tocCount < 5) return PageKind.CHAPTER
             if (tocCount >= 3) return PageKind.NOVEL_OR_TOC
+            return detectLikelyPageKind(url, html)
         }
         return PageKind.UNKNOWN
+    }
+
+    /**
+     * Heuristic 0-LLM classifier used before a SiteProfile exists (or to prevent running
+     * `analyzeChapterPage` on a Novel/TOC page by mistake).
+     */
+    fun detectLikelyPageKind(url: String, html: String): PageKind {
+        val doc = Jsoup.parse(html, url)
+        val navTexts = doc.select("a").map { it.text().trim() }
+        val hasChapterNav = navTexts.any { PREV_NEXT_CHAPTER_REGEX.containsMatchIn(it) }
+        val chapterLikeLinks = doc.select("a[href]").count { a ->
+            val href = a.absUrl("href").ifBlank { a.attr("href") }
+            val text = a.text().trim()
+            href.isNotBlank() && (CHAPTER_TITLE_HINT_REGEX.containsMatchIn(text) || CHAPTER_HREF_HINT_REGEX.containsMatchIn(href))
+        }
+        val bodyParagraphChars = doc.select("p, #content, #chaptercontent, .chapter-content, .read-content, article")
+            .sumOf { it.ownText().trim().length }
+
+        return when {
+            hasChapterNav && chapterLikeLinks < 12 -> PageKind.CHAPTER
+            chapterLikeLinks >= 8 -> PageKind.NOVEL_OR_TOC
+            bodyParagraphChars >= 600 && !url.endsWith("/") -> PageKind.CHAPTER
+            else -> PageKind.NOVEL_OR_TOC
+        }
     }
 
     /**
@@ -239,57 +264,39 @@ class DomExtractionEngine(
         val status = selectText(doc, info.statusSelector).ifBlank { "Ongoing" }
         val coverUrl = selectCoverUrl(doc, info.coverSelector)
 
-        // Follow separate TOC page if novel page links to one
         val tocRules = profile.tocRules
-        var tocUrl = novelUrl
-        var tocDoc = doc
-        if (tocRules.tocLinkOnNovelPageSelector.isNotBlank()) {
-            val link = doc.selectFirst(tocRules.tocLinkOnNovelPageSelector)
-                ?.absUrl("href")
-                ?.takeIf { it.startsWith("http") && it != novelUrl }
-            if (link != null) {
-                pageFetcher(link)?.let {
-                    tocUrl = link
-                    tocDoc = Jsoup.parse(it, link)
-                }
-            }
-        }
+        val chPatternRegex = profile.chapterContentRules.chapterUrlPattern.trim()
+            .takeIf { it.isNotEmpty() }
+            ?.let { runCatching { Regex(it) }.getOrNull() }
 
-        // Collect chapter links across TOC pagination
-        val seenUrls = LinkedHashSet<String>()
-        val rawChapters = mutableListOf<Pair<String, String>>() // url -> title
-        val visitedPages = HashSet<String>().apply { add(tocUrl) }
-        val maxPages = profile.paginationRules.maxTocPages.coerceIn(1, 200)
-        var currentDoc: Document? = tocDoc
-        var pageCount = 0
+        // Collect chapters available directly on [novelUrl] (plus any pagination from novelUrl)
+        val directChapters = collectChaptersAcrossPages(
+            startUrl = novelUrl,
+            startDoc = doc,
+            profile = profile,
+            novelUrl = novelUrl,
+            pageFetcher = pageFetcher
+        )
 
-        while (currentDoc != null && pageCount < maxPages) {
-            pageCount++
-            if (tocRules.chapterLinkSelector.isNotBlank()) {
-                for (el in currentDoc.select(tocRules.chapterLinkSelector)) {
-                    val href = el.absUrl("href").trim()
-                    if (!href.startsWith("http://") && !href.startsWith("https://")) continue
-                    if (!seenUrls.add(href)) continue
-                    val chTitle = if (tocRules.chapterTitleSelector.isNotBlank()) {
-                        el.selectFirst(tocRules.chapterTitleSelector)?.text()?.trim().orEmpty()
-                    } else {
-                        el.text().trim()
-                    }.ifBlank { "Chapter ${rawChapters.size + 1}" }
-                    rawChapters.add(href to chTitle)
-                }
-            }
-
-            val nextSel = profile.paginationRules.tocNextPageSelector.trim()
-            val nextUrl = if (nextSel.isNotEmpty()) {
-                currentDoc.selectFirst(nextSel)?.absUrl("href")?.trim()
-            } else null
-
-            if (nextUrl != null && nextUrl.startsWith("http") && visitedPages.add(nextUrl)) {
-                val nextHtml = pageFetcher(nextUrl)
-                currentDoc = nextHtml?.let { Jsoup.parse(it, nextUrl) }
+        // Also check separate full-TOC page (configured selector OR automatic Biquge full-TOC link discovery
+        // when the novel info page only previews ~0–25 latest chapters).
+        val separateTocUrl = resolveFullTocUrl(doc, novelUrl, tocRules.tocLinkOnNovelPageSelector, chPatternRegex)
+        val rawChapters = if (separateTocUrl != null) {
+            val tocHtml = pageFetcher(separateTocUrl)
+            if (tocHtml != null) {
+                val tocChapters = collectChaptersAcrossPages(
+                    startUrl = separateTocUrl,
+                    startDoc = Jsoup.parse(tocHtml, separateTocUrl),
+                    profile = profile,
+                    novelUrl = novelUrl,
+                    pageFetcher = pageFetcher
+                )
+                if (tocChapters.size > directChapters.size) tocChapters else directChapters
             } else {
-                currentDoc = null
+                directChapters
             }
+        } else {
+            directChapters
         }
 
         val ordered = if (tocRules.reverseOrder) rawChapters.reversed() else rawChapters
@@ -312,6 +319,107 @@ class DomExtractionEngine(
             status = status,
             chapters = chapters
         )
+    }
+
+    private fun resolveFullTocUrl(
+        doc: Document,
+        novelUrl: String,
+        configuredSelector: String,
+        chapterUrlRegex: Regex?
+    ): String? {
+        fun isValidTocCandidate(href: String): Boolean {
+            if (!href.startsWith("http://") && !href.startsWith("https://")) return false
+            if (href == novelUrl) return false
+            if (SiteProfile.domainFromUrl(href) != SiteProfile.domainFromUrl(novelUrl)) return false
+            // Never mistake an individual chapter reading URL for a TOC page!
+            if (chapterUrlRegex != null && chapterUrlRegex.containsMatchIn(href)) return false
+            return true
+        }
+
+        if (configuredSelector.isNotBlank()) {
+            val candidates = runCatching { doc.select(configuredSelector) }.getOrNull().orEmpty()
+            val best = candidates.firstOrNull { a ->
+                val href = a.absUrl("href").trim()
+                isValidTocCandidate(href) && TOC_LINK_TEXT_REGEX.containsMatchIn(a.text())
+            } ?: candidates.firstOrNull { a ->
+                val href = a.absUrl("href").trim()
+                isValidTocCandidate(href) && (href.endsWith("/") || href.contains("index") || href.contains("catalog") || href.contains("chapters"))
+            } ?: candidates.firstOrNull { a ->
+                isValidTocCandidate(a.absUrl("href").trim())
+            }
+            best?.absUrl("href")?.trim()?.takeIf { it.isNotBlank() }?.let { return it }
+        }
+
+        // Fallback discovery for novel info pages (e.g. /book/204486.html -> /book/204486/)
+        val basePrefix = novelUrl.removeSuffix(".html").removeSuffix(".htm").trimEnd('/')
+        val autoCandidate = doc.select("a[href]").firstOrNull { a ->
+            val href = a.absUrl("href").trim()
+            val text = a.text().trim()
+            isValidTocCandidate(href) && (
+                TOC_LINK_TEXT_REGEX.containsMatchIn(text) ||
+                    href.trimEnd('/') == basePrefix
+                )
+        }
+        return autoCandidate?.absUrl("href")?.trim()?.takeIf { it.isNotBlank() }
+    }
+
+    private suspend fun collectChaptersAcrossPages(
+        startUrl: String,
+        startDoc: Document,
+        profile: SiteProfile,
+        novelUrl: String,
+        pageFetcher: suspend (String) -> String?
+    ): List<Pair<String, String>> {
+        val tocRules = profile.tocRules
+        val seenUrls = LinkedHashSet<String>()
+        val rawChapters = mutableListOf<Pair<String, String>>()
+        val visitedPages = HashSet<String>().apply { add(startUrl) }
+        val maxPages = profile.paginationRules.maxTocPages.coerceIn(1, 200)
+        var currentDoc: Document? = startDoc
+        var pageCount = 0
+
+        while (currentDoc != null && pageCount < maxPages) {
+            pageCount++
+            val elements = if (tocRules.chapterLinkSelector.isNotBlank()) {
+                runCatching { currentDoc.select(tocRules.chapterLinkSelector) }.getOrNull().orEmpty()
+            } else emptyList()
+
+            val effectiveElements = if (elements.isNotEmpty()) elements else fallbackChapterLinks(currentDoc, novelUrl, startUrl)
+            for (el in effectiveElements) {
+                val href = el.absUrl("href").trim()
+                if (!href.startsWith("http://") && !href.startsWith("https://")) continue
+                if (href == novelUrl || href == startUrl) continue
+                if (!seenUrls.add(href)) continue
+                val chTitle = if (tocRules.chapterTitleSelector.isNotBlank()) {
+                    el.selectFirst(tocRules.chapterTitleSelector)?.text()?.trim().orEmpty()
+                } else {
+                    el.text().trim()
+                }.ifBlank { "Chapter ${rawChapters.size + 1}" }
+                rawChapters.add(href to chTitle)
+            }
+
+            val nextSel = profile.paginationRules.tocNextPageSelector.trim()
+            val nextUrl = if (nextSel.isNotEmpty()) {
+                currentDoc.selectFirst(nextSel)?.absUrl("href")?.trim()
+            } else null
+
+            if (nextUrl != null && nextUrl.startsWith("http") && visitedPages.add(nextUrl)) {
+                val nextHtml = pageFetcher(nextUrl)
+                currentDoc = nextHtml?.let { Jsoup.parse(it, nextUrl) }
+            } else {
+                currentDoc = null
+            }
+        }
+        return rawChapters
+    }
+
+    private fun fallbackChapterLinks(doc: Document, novelUrl: String, tocUrl: String): List<org.jsoup.nodes.Element> {
+        val bookPrefix = novelUrl.removeSuffix(".html").removeSuffix(".htm").trimEnd('/') + "/"
+        val scoped = doc.select("a[href]").filter { a ->
+            val href = a.absUrl("href").trim()
+            href.startsWith(bookPrefix) && href != tocUrl && href != novelUrl && !TOC_LINK_TEXT_REGEX.containsMatchIn(a.text())
+        }
+        return if (scoped.size >= 5) scoped else emptyList()
     }
 
     /**
@@ -382,15 +490,42 @@ class DomExtractionEngine(
     }
 
     private fun selectCoverUrl(doc: Document, selector: String): String? {
+        fun extractFromElement(el: org.jsoup.nodes.Element?): String? {
+            if (el == null) return null
+            val candidates = listOf(
+                el.absUrl("data-original"),
+                el.absUrl("data-src"),
+                el.absUrl("data-lazy-src"),
+                el.absUrl("src"),
+                el.absUrl("content"),
+                el.attr("content").trim(),
+                el.attr("data-original").trim(),
+                el.attr("src").trim()
+            )
+            return candidates.firstOrNull { raw ->
+                (raw.startsWith("http://") || raw.startsWith("https://")) &&
+                    !COVER_PLACEHOLDER_REGEX.containsMatchIn(raw)
+            }
+        }
+
         val sel = selector.trim()
-        if (sel.isEmpty()) return null
-        val el = runCatching { doc.selectFirst(sel) }.getOrNull() ?: return null
-        val raw = el.absUrl("src")
-            .ifBlank { el.absUrl("data-src") }
-            .ifBlank { el.absUrl("content") }
-            .ifBlank { el.attr("src") }
-            .trim()
-        return raw.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+        if (sel.isNotEmpty()) {
+            extractFromElement(runCatching { doc.selectFirst(sel) }.getOrNull())?.let { return it }
+        }
+        // Universal fallbacks (og:image meta tags and common book cover containers)
+        val fallbackSelectors = listOf(
+            "meta[property=og:image]",
+            "meta[name=og:image]",
+            "#fmimg img",
+            ".book-img img",
+            ".book .cover img",
+            ".book-info img",
+            ".cover img"
+        )
+        for (fb in fallbackSelectors) {
+            extractFromElement(doc.selectFirst(fb))?.let { return it }
+        }
+        return null
     }
 
     companion object {
@@ -400,6 +535,16 @@ class DomExtractionEngine(
         private val webViewPreferredDomains = ConcurrentHashMap.newKeySet<String>()
         private val AUTHOR_PREFIX_REGEX =
             Regex("^(?:作\\s*者|tác\\s*giả|author|by)\\s*[:：]?\\s*", RegexOption.IGNORE_CASE)
+        private val TOC_LINK_TEXT_REGEX =
+            Regex("(?:完整目录|全部章节|查看目录|章节目录|目录列表|完整章节|table\\s*of\\s*contents|all\\s*chapters)", RegexOption.IGNORE_CASE)
+        private val PREV_NEXT_CHAPTER_REGEX =
+            Regex("(?:上一章|下一章|上一页|下一页|prev(?:ious)?\\s*chapter|next\\s*chapter)", RegexOption.IGNORE_CASE)
+        private val CHAPTER_TITLE_HINT_REGEX =
+            Regex("(?:第[0-9零一二三四五六七八九十百千万]+[章节回]|chapter\\s*\\d+|chương\\s*\\d+)", RegexOption.IGNORE_CASE)
+        private val CHAPTER_HREF_HINT_REGEX =
+            Regex("/\\d{4,}\\.html?$")
+        private val COVER_PLACEHOLDER_REGEX =
+            Regex("(?:nocover|noimg|default[_-]?cover|blank\\.gif|loading\\.gif)", RegexOption.IGNORE_CASE)
 
         fun chapterIdFor(novelId: String, chapterUrl: String): String {
             val digest = MessageDigest.getInstance("SHA-1").digest(chapterUrl.toByteArray(Charsets.UTF_8))

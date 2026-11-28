@@ -434,4 +434,87 @@ class M3IngestionAndSiteProfileTest {
             (unrecognized as IngestionCoordinator.Resolution.Unrecognized).domain
         )
     }
+
+    @Test
+    fun biqugeRegression_ignoresChapterLinkAsTocAndDiscoversFullTocAndOgCover() = runBlocking {
+        val profile = SiteProfile(
+            domain = "biquge.tw",
+            displayName = "笔趣阁",
+            novelInfoRules = NovelInfoRules(
+                titleSelector = ".book .right h1 a",
+                authorSelector = ".book .right h2 span:nth-child(1) a",
+                descriptionSelector = ".book .intro",
+                coverSelector = ".book .cover img"
+            ),
+            tocRules = TocRules(
+                chapterLinkSelector = ".chapterlist a",
+                // Broken AI rule that previously pointed at Chapter 1 instead of the TOC!
+                tocLinkOnNovelPageSelector = ".chapterlist a"
+            ),
+            chapterContentRules = ChapterContentRules(
+                contentSelector = "#chaptercontent",
+                chapterUrlPattern = "/book/\\d+/\\d+\\.html"
+            )
+        )
+
+        val infoHtml = """
+            <html>
+              <head>
+                <meta property="og:image" content="https://img.biquge.tw/204/204486/204486s.jpg"/>
+              </head>
+              <body>
+                <div class="book">
+                  <div class="cover"><img src="/static/nocover.jpg" data-original="https://img.biquge.tw/204/204486/204486s.jpg"/></div>
+                  <div class="right">
+                    <h1><a>测试末世小说</a></h1>
+                    <h2><span><a>测试作者</a></span></h2>
+                  </div>
+                  <div class="intro">这是一段简介。</div>
+                </div>
+                <div class="chapterlist">
+                  <a href="/book/204486/101.html">第1章 开始</a>
+                  <a href="/book/204486/102.html">第2章 觉醒</a>
+                </div>
+                <div class="more"><a href="/book/204486/">查看完整目录</a></div>
+              </body>
+            </html>
+        """.trimIndent()
+
+        val fullTocHtml = buildString {
+            append("<html><body><div class='chapterlist'>")
+            for (i in 1..50) {
+                append("<a href='/book/204486/${100 + i}.html'>第${i}章 内容</a>")
+            }
+            append("</div></body></html>")
+        }
+
+        val chapter1Html = """
+            <html><body>
+              <div class="nav"><a href="/book/204486/">目录</a><a href="/book/204486/102.html">下一章</a></div>
+              <h1>第1章 开始</h1>
+              <div id="chaptercontent">这是第一章的正文内容，字数充足。</div>
+            </body></html>
+        """.trimIndent()
+
+        assertEquals(PageKind.NOVEL_OR_TOC, engine.detectLikelyPageKind("https://www.biquge.tw/book/204486.html", infoHtml))
+        assertEquals(PageKind.CHAPTER, engine.detectLikelyPageKind("https://www.biquge.tw/book/204486/101.html", chapter1Html))
+
+        val novel = engine.extractNovel(
+            novelId = "sp-biquge.tw_204486",
+            novelUrl = "https://www.biquge.tw/book/204486.html",
+            profile = profile,
+            initialHtml = infoHtml,
+            pageFetcher = { u ->
+                when (u) {
+                    "https://www.biquge.tw/book/204486/" -> fullTocHtml
+                    "https://www.biquge.tw/book/204486/101.html" -> chapter1Html
+                    else -> null
+                }
+            }
+        )
+        assertNotNull(novel)
+        assertEquals("https://img.biquge.tw/204/204486/204486s.jpg", novel!!.coverUrl)
+        assertEquals(50, novel.chapters.size)
+        assertEquals("第1章 内容", novel.chapters.first().title)
+    }
 }

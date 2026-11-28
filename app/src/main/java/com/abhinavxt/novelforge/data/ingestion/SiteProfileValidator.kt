@@ -28,7 +28,8 @@ class SiteProfileValidator(
     suspend fun validateNovelPage(
         url: String,
         html: String,
-        profile: SiteProfile
+        profile: SiteProfile,
+        pageFetcher: suspend (String) -> String? = { null }
     ): NovelValidationResult {
         val issues = mutableListOf<String>()
         val novel = engine.extractNovel(
@@ -36,16 +37,16 @@ class SiteProfileValidator(
             novelUrl = url,
             profile = profile,
             initialHtml = html,
-            pageFetcher = { null } // Local validation only: no extra network calls
+            pageFetcher = pageFetcher
         )
         if (novel == null) {
-            return NovelValidationResult(false, "", "", 0, listOf("Failed to parse novel page HTML"))
+            return NovelValidationResult(false, "", "", 0, listOf("Không thể đọc HTML trang truyện"))
         }
         if (novel.title.isBlank() || novel.title == "Untitled") {
-            issues.add("Could not extract a novel title with '${profile.novelInfoRules.titleSelector}'")
+            issues.add("Không lấy được tên truyện với bộ chọn '${profile.novelInfoRules.titleSelector}'")
         }
-        if (novel.chapters.isEmpty() && profile.tocRules.tocLinkOnNovelPageSelector.isBlank()) {
-            issues.add("Found 0 chapters with '${profile.tocRules.chapterLinkSelector}'")
+        if (novel.chapters.isEmpty()) {
+            issues.add("Tìm thấy 0 chương (bộ chọn '${profile.tocRules.chapterLinkSelector}')")
         }
         return NovelValidationResult(
             valid = issues.isEmpty(),

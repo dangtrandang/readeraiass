@@ -139,11 +139,11 @@ class ImportFromUrlViewModel(
                             Logger.e("ImportFromUrl", "SiteProfile fetchNovel failed", e)
                             null
                         }
-                        if (novel == null) {
+                        if (novel == null || novel.chapters.isEmpty()) {
                             _uiState.value = UiState.Error(
                                 url = url,
-                                message = "Đã khớp Hồ sơ trang (${res.source.name}) nhưng không thể " +
-                                        "trích xuất truyện này. Hãy thử mở trong Trình duyệt ứng dụng."
+                                message = "Không lấy được danh sách chương tự động cho trang này (có thể do tường lửa hoặc hồ sơ cũ). " +
+                                        "Hãy bấm \"Trình duyệt\" bên dưới rồi bấm \"+ Nhập truyện này\" để AI tự nhận diện."
                             )
                             return@launch
                         }

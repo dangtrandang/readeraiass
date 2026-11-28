@@ -257,10 +257,10 @@ private fun ErrorBlock(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = onBack) { Text("Đóng") }
             if (onOpenInBrowser != null && url.startsWith("http")) {
-                OutlinedButton(onClick = onOpenInBrowser) { Text("Trình duyệt") }
+                Button(onClick = onOpenInBrowser) { Text("Mở Trình duyệt (AI nhận diện)") }
             }
             if (onRetry != null) {
-                Button(onClick = onRetry) { Text("Thử lại") }
+                OutlinedButton(onClick = onRetry) { Text("Thử lại") }
             }
         }
     }
@@ -448,9 +448,9 @@ private fun ArticleReadyBlock(
         ) {
             OutlinedButton(onClick = onCancel) { Text("Hủy") }
             Spacer(Modifier.size(8.dp))
-            OutlinedButton(onClick = onOpenInBrowser) { Text("Trình duyệt") }
+            Button(onClick = onOpenInBrowser) { Text("Mở Trình duyệt (AI nhập đủ chương)") }
             Spacer(Modifier.size(8.dp))
-            Button(onClick = onSave) { Text("Lưu trang") }
+            OutlinedButton(onClick = onSave) { Text("Lưu 1 trang") }
         }
 
         Spacer(Modifier.height(24.dp))
