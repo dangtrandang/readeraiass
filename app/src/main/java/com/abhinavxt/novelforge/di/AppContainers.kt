@@ -15,6 +15,8 @@ import com.abhinavxt.novelforge.data.TextReplacementManager
 import com.abhinavxt.novelforge.data.ThemePreferences
 import com.abhinavxt.novelforge.data.UpdateChecker
 import com.abhinavxt.novelforge.data.ai.ReaderAssistant
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryStore
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryUpdater
 import com.abhinavxt.novelforge.data.ai.siteanalyzer.AiSiteAnalyzer
 import com.abhinavxt.novelforge.data.database.AppDatabase
 import com.abhinavxt.novelforge.data.database.DatabaseCompactor
@@ -208,11 +210,25 @@ class AiContainer(
         AiSiteAnalyzer(llmGateway)
     }
 
+    val novelMemoryStore: NovelMemoryStore by lazy {
+        NovelMemoryStore(storage.database.novelMemoryDao())
+    }
+
+    val novelMemoryUpdater: NovelMemoryUpdater by lazy {
+        NovelMemoryUpdater(
+            llmGateway = llmGateway,
+            memoryStore = novelMemoryStore,
+            contentResolver = storage.chapterContentResolver,
+            database = storage.database
+        )
+    }
+
     val translations: TranslationManager by lazy {
         TranslationManager(
             dao = storage.database.translationDao(),
             settings = translationSettings,
-            versionStore = storage.chapterVersionStore
+            versionStore = storage.chapterVersionStore,
+            memoryStore = novelMemoryStore
         )
     }
 

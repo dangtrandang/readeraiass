@@ -5,6 +5,9 @@ import com.abhinavxt.novelforge.data.source.NovelUrlResolver
 import com.abhinavxt.novelforge.data.source.SourceManager
 import com.abhinavxt.novelforge.data.storage.ChapterVersionProvenance
 import com.abhinavxt.novelforge.data.storage.ChapterVersionStore
+import com.abhinavxt.novelforge.util.Logger
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Central Content Ingestion coordinator (Layer 2).
@@ -19,8 +22,11 @@ class IngestionCoordinator(
     val profileStore: SiteProfileStore,
     val extractionEngine: DomExtractionEngine,
     private val jsPluginAdapter: JsPluginAdapter = JsPluginAdapter(),
-    private val versionStore: ChapterVersionStore? = null
+    private val versionStore: ChapterVersionStore? = null,
+    private val invalidationThreshold: Int = DEFAULT_INVALIDATION_THRESHOLD
 ) {
+    private val consecutiveFailures = ConcurrentHashMap<String, AtomicInteger>()
+
     sealed interface Resolution {
         data class MatchedSiteProfile(
             val profile: SiteProfile,
@@ -159,7 +165,12 @@ class IngestionCoordinator(
             chapterUrl = chapterUrl,
             profile = profile,
             pageFetcher = pageFetcher
-        ) ?: return null
+        )
+        if (extracted == null) {
+            recordExtractionFailure(profile)
+            return null
+        }
+        recordExtractionSuccess(profile.normalizedDomain)
         val store = versionStore
         if (store != null && store.versionStoreEnabled) {
             store.saveOriginal(
@@ -172,5 +183,31 @@ class IngestionCoordinator(
             )
         }
         return extracted.content
+    }
+
+    /**
+     * Tracks consecutive extraction failures for a domain. After [invalidationThreshold]
+     * consecutive failures, marks the saved [SiteProfile] as [SiteProfileStatus.INVALIDATED]
+     * and unregisters its source — never auto-spamming the LLM in the background.
+     */
+    suspend fun recordExtractionFailure(profile: SiteProfile): Boolean {
+        val domain = profile.normalizedDomain
+        val count = consecutiveFailures.getOrPut(domain) { AtomicInteger(0) }.incrementAndGet()
+        if (count >= invalidationThreshold) {
+            consecutiveFailures.remove(domain)
+            Logger.w("IngestionCoordinator", "Invalidating SiteProfile '$domain' after $count consecutive extraction failures")
+            profileStore.markInvalidated(domain)
+            SourceManager.unregisterSource(SiteProfileSource.sourceIdForDomain(domain))
+            return true
+        }
+        return false
+    }
+
+    fun recordExtractionSuccess(domain: String) {
+        consecutiveFailures.remove(SiteProfile.normalizeDomain(domain))
+    }
+
+    companion object {
+        const val DEFAULT_INVALIDATION_THRESHOLD = 3
     }
 }

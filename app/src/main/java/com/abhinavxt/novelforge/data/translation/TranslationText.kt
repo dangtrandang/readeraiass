@@ -83,7 +83,8 @@ object TranslationText {
     fun clean(translated: String, original: String): String =
         translated.replace(Regex("\\s*\\n+\\s*"), " ").trim().ifEmpty { original }
 
-    fun systemPrompt(targetLanguage: String): String = """
+    fun systemPrompt(targetLanguage: String, extraInstructions: String = ""): String {
+        val base = """
         You translate web novel chapters into $targetLanguage. The input may be raw text in another language or a rough machine translation into $targetLanguage. Either way, write fluent, natural $targetLanguage prose that keeps the meaning, tone and every detail. Don't summarize, skip, add or merge anything.
 
         Use the glossary exactly: wherever a glossary source term appears, write its target form. Follow the notes for gender and pronouns.
@@ -93,6 +94,9 @@ object TranslationText {
         "paragraphs" must have exactly as many items as the input, item i translating input item i.
         "new_terms" lists recurring names of characters, places, sects, titles and techniques that you translated and that aren't in the glossary yet, as they appear in the input (source) and as you wrote them (target). For people, the note gives their gender and pronouns, for example "female, she/her". Leave it empty when there are none.
     """.trimIndent()
+        val extra = extraInstructions.trim()
+        return if (extra.isEmpty()) base else "$base\n\n$extra"
+    }
 
     private val gson = com.google.gson.GsonBuilder().disableHtmlEscaping().create()
 

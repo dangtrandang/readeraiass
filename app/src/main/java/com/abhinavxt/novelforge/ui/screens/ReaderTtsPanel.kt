@@ -123,23 +123,10 @@ internal fun TTSControlsPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp, bottom = 16.dp, start = 20.dp, end = 20.dp),
+                .padding(top = 10.dp, bottom = 10.dp, start = 14.dp, end = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Drag handle
-            Box(
-                modifier = Modifier
-                    .width(36.dp)
-                    .height(4.dp)
-                    .background(
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                        RoundedCornerShape(2.dp)
-                    )
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Chapter info + close
+            // Compact chapter + voice info + utility icons
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -147,16 +134,40 @@ internal fun TTSControlsPanel(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = chapterTitle,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    if (totalSentences > 0) {
+                    val subtitle = buildString {
+                        if (totalSentences > 0) append("${currentSentence + 1}/$totalSentences")
+                        currentVoice?.displayName?.takeIf { it.isNotBlank() }?.let { v ->
+                            if (isNotEmpty()) append(" · ")
+                            append(v)
+                        }
+                    }
+                    if (subtitle.isNotBlank()) {
                         Text(
-                            text = "${currentSentence + 1} / $totalSentences",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                // Voice picker shortcut
+                if (currentVoice != null) {
+                    IconButton(
+                        onClick = { showVoiceSelector = true },
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.RecordVoiceOver,
+                            contentDescription = "Voice",
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -261,9 +272,9 @@ internal fun TTSControlsPanel(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // Playback controls — centered, clean
+            // Compact playback controls — centered
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
@@ -273,36 +284,36 @@ internal fun TTSControlsPanel(
                 IconButton(
                     onClick = { ttsManager.stop() },
                     enabled = ttsState != TTSState.IDLE,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Stop,
                         contentDescription = "Stop",
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(20.dp),
                         tint = if (ttsState != TTSState.IDLE)
                             MaterialTheme.colorScheme.onSurface
                         else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
                 // Previous sentence
                 IconButton(
                     onClick = { ttsManager.skipToPrevious() },
                     enabled = ttsState == TTSState.PLAYING || ttsState == TTSState.PAUSED,
-                    modifier = Modifier.size(44.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.SkipPrevious,
                         contentDescription = "Previous",
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // Play/Pause — larger prominent button
+                // Play/Pause
                 Surface(
                     onClick = {
                         when (ttsState) {
@@ -328,13 +339,13 @@ internal fun TTSControlsPanel(
                     },
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(60.dp),
-                    shadowElevation = 4.dp
+                    modifier = Modifier.size(46.dp),
+                    shadowElevation = 3.dp
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (ttsState == TTSState.LOADING) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
@@ -346,7 +357,7 @@ internal fun TTSControlsPanel(
                                     Icons.Default.PlayArrow,
                                 contentDescription = if (ttsState == TTSState.PLAYING) "Pause" else "Play",
                                 tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(26.dp)
                             )
                         }
                     }
@@ -358,57 +369,27 @@ internal fun TTSControlsPanel(
                 IconButton(
                     onClick = { ttsManager.skipToNext() },
                     enabled = ttsState == TTSState.PLAYING || ttsState == TTSState.PAUSED,
-                    modifier = Modifier.size(44.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.SkipNext,
                         contentDescription = "Next",
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
                 // Spacer to balance stop button
-                Spacer(modifier = Modifier.size(40.dp))
+                Spacer(modifier = Modifier.size(36.dp))
             }
 
-            // Voice name pill
-            if (currentVoice != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Surface(
-                    onClick = { showVoiceSelector = true },
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.RecordVoiceOver,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = currentVoice?.displayName ?: "",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
-            // Character voices: whenever the active engine has at least two voices to give characters
+            // Character voices shown inside expanded settings so the mini-player stays compact
             val engineId by ttsManager.activeEngineId.collectAsState()
             val castVoices = remember(currentVoice, engineId, showCharacterVoices) { ttsManager.castVoices() }
             val casting = ttsManager.voiceCasting
-            if (castVoices != null && casting != null) {
-                Spacer(modifier = Modifier.height(8.dp))
+            if (showSettings && castVoices != null && casting != null) {
+                Spacer(modifier = Modifier.height(4.dp))
                 TextButton(onClick = { showCharacterVoices = true }) { Text("Character voices") }
                 if (showCharacterVoices) {
                     com.abhinavxt.novelforge.ui.components.CharacterVoicesSheet(

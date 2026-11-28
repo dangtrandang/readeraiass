@@ -89,6 +89,8 @@ class NovelReaderApplication : Application(), ImageLoaderFactory {
     val ingestionCoordinator get() = ingestionContainer.ingestionCoordinator
     val siteProfileValidator get() = ingestionContainer.siteProfileValidator
     val aiSiteAnalyzer get() = aiContainer.aiSiteAnalyzer
+    val novelMemoryStore get() = aiContainer.novelMemoryStore
+    val novelMemoryUpdater get() = aiContainer.novelMemoryUpdater
 
     val networkMonitor get() = storageContainer.networkMonitor
 

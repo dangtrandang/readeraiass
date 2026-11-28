@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryPromptBuilder
 import com.abhinavxt.novelforge.data.translation.AiCompletions
 import com.abhinavxt.novelforge.data.translation.AiProvider
 import com.abhinavxt.novelforge.data.translation.TranslationEngine
@@ -232,6 +233,43 @@ fun TranslationSettingsSection(settings: TranslationSettings) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            // Global Custom System Prompt (M4)
+            var sysPrompt by remember { mutableStateOf(config.customSystemPrompt) }
+            LaunchedEffect(config.customSystemPrompt) {
+                if (sysPrompt != config.customSystemPrompt) sysPrompt = config.customSystemPrompt
+            }
+            OutlinedTextField(
+                value = sysPrompt,
+                onValueChange = { sysPrompt = it; settings.setCustomSystemPrompt(it) },
+                label = { Text("Global System Prompt (optional)") },
+                placeholder = { Text("Style, tone, pronoun rules applied to all books…") },
+                minLines = 2,
+                maxLines = 5,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = {
+                        sysPrompt = NovelMemoryPromptBuilder.VIETNAMESE_NOVEL_PRESET
+                        settings.setCustomSystemPrompt(sysPrompt)
+                    },
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                ) {
+                    Text("Preset: Truyện Việt")
+                }
+                if (sysPrompt.isNotBlank()) {
+                    TextButton(
+                        onClick = {
+                            sysPrompt = ""
+                            settings.setCustomSystemPrompt("")
+                        },
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                    ) {
+                        Text("Clear")
+                    }
+                }
+            }
         }
 
         Picker("Translate into", config.targetLanguageName, languages) { settings.setTargetLanguage(it) }

@@ -6,6 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryDao
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryEntity
 import com.abhinavxt.novelforge.data.ingestion.SiteProfileDao
 import com.abhinavxt.novelforge.data.ingestion.SiteProfileEntity
 import com.abhinavxt.novelforge.data.storage.ChapterMigrationStateEntity
@@ -50,9 +52,10 @@ import com.abhinavxt.novelforge.data.storage.ChapterVersionFtsEntity
         ChapterVersionEntity::class,     // NEW in v32 — multi-version chapter metadata (M1)
         ChapterVersionFtsEntity::class,  // NEW in v32 — standalone active-version FTS4 (M1)
         ChapterMigrationStateEntity::class, // NEW in v32 — resumable migration checkpoint (M1)
-        SiteProfileEntity::class         // NEW in v34 — domain-scoped DOM extraction profiles (M3)
+        SiteProfileEntity::class,        // NEW in v34 — domain-scoped DOM extraction profiles (M3)
+        NovelMemoryEntity::class         // NEW in v35 — per-novel AI memory & custom prompt (M4)
     ],
-    version = 34,
+    version = 35,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -76,6 +79,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun syncDao(): SyncDao                      // NEW in v31
     abstract fun chapterVersionDao(): ChapterVersionDao  // NEW in v32 (M1)
     abstract fun siteProfileDao(): SiteProfileDao        // NEW in v34 (M3)
+    abstract fun novelMemoryDao(): NovelMemoryDao        // NEW in v35 (M4)
 
     companion object {
         @Volatile
@@ -667,6 +671,25 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_34_35 = object : Migration(34, 35) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `novel_memories` (
+                        `novelId` TEXT NOT NULL,
+                        `genre` TEXT NOT NULL,
+                        `styleGuide` TEXT NOT NULL,
+                        `storySummary` TEXT NOT NULL,
+                        `characterNotes` TEXT NOT NULL,
+                        `customSystemPrompt` TEXT NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`novelId`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         /** The file name under the app's databases directory. */
         const val DATABASE_NAME = "novel_reader_database"
 
@@ -677,7 +700,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34)
+                    .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35)
                     // No fallbackToDestructiveMigration() — if a migration is missing,
                     // the app crashes instead of silently wiping the user's library,
                     // bookmarks, reading progress, and stats. Always write migrations.

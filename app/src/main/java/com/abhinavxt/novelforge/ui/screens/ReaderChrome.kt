@@ -239,30 +239,12 @@ internal fun ReaderTopBar(
             )
         }
 
-        // Auto-scroll toggle. Disabled while TTS is playing — they're
-        // mutually exclusive (see the TTS mutex LaunchedEffect in
-        // ReaderContent). When active, icon shows Pause; otherwise PlayArrow.
-        IconButton(
-            onClick = onAutoScrollClick,
-            enabled = ttsState != TTSState.PLAYING
-        ) {
-            Icon(
-                imageVector = if (isAutoScrollActive) Icons.Filled.Pause
-                else Icons.Filled.PlayArrow,
-                contentDescription = if (isAutoScrollActive)
-                    "Stop auto-scroll" else "Start auto-scroll",
-                tint = when {
-                    isAutoScrollActive -> MaterialTheme.colorScheme.primary
-                    ttsState == TTSState.PLAYING -> contentColor.copy(alpha = 0.3f)
-                    else -> contentColor
-                }
-            )
-        }
-
+        // Single unmistakable audio listen button (1-tap starts TTS + shows compact mini-player).
+        // Auto-scroll PlayArrow removed from top bar to avoid confusion with audio playback.
         IconButton(onClick = onTTSClick) {
             Icon(
                 imageVector = Icons.Default.Headphones,
-                contentDescription = "Text to Speech",
+                contentDescription = "Listen (TTS)",
                 tint = if (ttsState == TTSState.PLAYING)
                     MaterialTheme.colorScheme.primary
                 else

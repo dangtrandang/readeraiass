@@ -9,11 +9,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,9 +43,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import com.abhinavxt.novelforge.NovelReaderApplication
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryEntity
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryUpdater
 import com.abhinavxt.novelforge.data.database.GlossaryTermEntity
 import com.abhinavxt.novelforge.data.translation.TranslationConfig
 import com.abhinavxt.novelforge.data.translation.TranslationEngine
@@ -76,7 +87,15 @@ fun TranslationSheet(
     }
     var untranslated by remember { mutableIntStateOf(0) }
     var showGlossary by remember { mutableStateOf(false) }
+    var showMemoryDialog by remember { mutableStateOf(false) }
     var confirmRestore by remember { mutableStateOf(false) }
+
+    val app = LocalContext.current.applicationContext as? NovelReaderApplication
+    val memoryStore = app?.novelMemoryStore
+    val memoryUpdater = app?.novelMemoryUpdater
+    val memory by remember(novelId, memoryStore) {
+        memoryStore?.observe(novelId) ?: kotlinx.coroutines.flow.flowOf(null)
+    }.collectAsState(initial = null)
 
     LaunchedEffect(novelId, progress?.done, progress?.running) {
         untranslated = manager.untranslatedChapters(novelId).size
@@ -139,6 +158,32 @@ fun TranslationSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .selectable(selected = false, onClick = { showMemoryDialog = true })
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Novel Memory & Custom Prompt", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        if (memory == null || memory!!.isEmpty())
+                            "Genre, style, story summary & book-specific prompt (tap to edit or AI-generate)"
+                        else
+                            listOfNotNull(
+                                memory?.genre?.takeIf { it.isNotBlank() },
+                                if (!memory?.storySummary.isNullOrBlank()) "Summary set" else null,
+                                if (!memory?.customSystemPrompt.isNullOrBlank()) "Custom prompt" else null
+                            ).joinToString(" · ").ifBlank { "Configured" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
                     .selectable(selected = false, onClick = { showGlossary = true })
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -158,6 +203,22 @@ fun TranslationSheet(
                 Text("Restore original text", color = MaterialTheme.colorScheme.error)
             }
         }
+    }
+
+    if (showMemoryDialog && memoryStore != null) {
+        NovelMemoryEditorDialog(
+            novelId = novelId,
+            initial = memory,
+            targetLanguageName = config.targetLanguageName,
+            updater = memoryUpdater,
+            onSave = { updated ->
+                scope.launch {
+                    memoryStore.save(updated)
+                    showMemoryDialog = false
+                }
+            },
+            onDismiss = { showMemoryDialog = false }
+        )
     }
 
     if (showGlossary) {
@@ -282,4 +343,140 @@ private fun GlossarySheet(
             dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } }
         )
     }
+}
+
+
+@Composable
+private fun NovelMemoryEditorDialog(
+    novelId: String,
+    initial: NovelMemoryEntity?,
+    targetLanguageName: String,
+    updater: NovelMemoryUpdater?,
+    onSave: (NovelMemoryEntity) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var genre by remember(initial) { mutableStateOf(initial?.genre.orEmpty()) }
+    var styleGuide by remember(initial) { mutableStateOf(initial?.styleGuide.orEmpty()) }
+    var storySummary by remember(initial) { mutableStateOf(initial?.storySummary.orEmpty()) }
+    var characterNotes by remember(initial) { mutableStateOf(initial?.characterNotes.orEmpty()) }
+    var customPrompt by remember(initial) { mutableStateOf(initial?.customSystemPrompt.orEmpty()) }
+    var generating by remember { mutableStateOf(false) }
+    var statusMsg by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Novel Memory & Prompt") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (updater != null) {
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                generating = true
+                                statusMsg = null
+                                when (val res = updater.generateOrUpdate(novelId, targetLanguageName)) {
+                                    is NovelMemoryUpdater.UpdateResult.Success -> {
+                                        genre = res.memory.genre
+                                        styleGuide = res.memory.styleGuide
+                                        storySummary = res.memory.storySummary
+                                        characterNotes = res.memory.characterNotes
+                                        statusMsg = "Updated from downloaded chapters."
+                                    }
+                                    is NovelMemoryUpdater.UpdateResult.NotConfigured -> {
+                                        statusMsg = "Configure an AI API key in Settings → Translation first."
+                                    }
+                                    is NovelMemoryUpdater.UpdateResult.Failed -> {
+                                        statusMsg = "Failed: ${res.message}"
+                                    }
+                                }
+                                generating = false
+                            }
+                        },
+                        enabled = !generating,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (generating) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (generating) "Analyzing chapters…" else "AI Auto-Generate Memory")
+                    }
+                    statusMsg?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+
+                OutlinedTextField(
+                    value = genre,
+                    onValueChange = { genre = it },
+                    label = { Text("Genre") },
+                    placeholder = { Text("Mạt thế, Trọng sinh, Tiên hiệp…") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = styleGuide,
+                    onValueChange = { styleGuide = it },
+                    label = { Text("Style & Pronouns") },
+                    placeholder = { Text("Văn phong, xưng hô (ta/ngươi, cô/hắn)…") },
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = storySummary,
+                    onValueChange = { storySummary = it },
+                    label = { Text("Story Memory (Summary)") },
+                    minLines = 2,
+                    maxLines = 5,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = characterNotes,
+                    onValueChange = { characterNotes = it },
+                    label = { Text("Characters & Relationships") },
+                    minLines = 2,
+                    maxLines = 5,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = customPrompt,
+                    onValueChange = { customPrompt = it },
+                    label = { Text("Book-Specific System Prompt") },
+                    placeholder = { Text("Extra rules applied only to this novel…") },
+                    minLines = 2,
+                    maxLines = 5,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(
+                        NovelMemoryEntity(
+                            novelId = novelId,
+                            genre = genre,
+                            styleGuide = styleGuide,
+                            storySummary = storySummary,
+                            characterNotes = characterNotes,
+                            customSystemPrompt = customPrompt
+                        )
+                    )
+                },
+                enabled = !generating
+            ) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }

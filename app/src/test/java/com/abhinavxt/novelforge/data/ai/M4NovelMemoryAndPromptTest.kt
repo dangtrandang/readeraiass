@@ -1,0 +1,185 @@
+package com.abhinavxt.novelforge.data.ai
+
+import android.app.Application
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryEntity
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryPromptBuilder
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryStore
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryUpdater
+import com.abhinavxt.novelforge.data.database.AppDatabase
+import com.abhinavxt.novelforge.data.database.ChapterEntity
+import com.abhinavxt.novelforge.data.database.NovelEntity
+import com.abhinavxt.novelforge.data.infra.llm.LlmGateway
+import com.abhinavxt.novelforge.data.infra.llm.SettingsLlmGateway
+import com.abhinavxt.novelforge.data.ingestion.DomExtractionEngine
+import com.abhinavxt.novelforge.data.ingestion.IngestionCoordinator
+import com.abhinavxt.novelforge.data.ingestion.SiteProfile
+import com.abhinavxt.novelforge.data.ingestion.SiteProfileStatus
+import com.abhinavxt.novelforge.data.ingestion.SiteProfileStore
+import com.abhinavxt.novelforge.data.storage.AudioCacheStore
+import com.abhinavxt.novelforge.data.storage.ChapterVersionProvenance
+import com.abhinavxt.novelforge.data.storage.ChapterVersionStore
+import com.abhinavxt.novelforge.data.storage.DiskChapterStorage
+import com.abhinavxt.novelforge.data.translation.AiTranslator
+import com.abhinavxt.novelforge.data.translation.TranslationSettings
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class M4NovelMemoryAndPromptTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    private lateinit var context: Context
+    private lateinit var db: AppDatabase
+    private lateinit var versionStore: ChapterVersionStore
+    private lateinit var memoryStore: NovelMemoryStore
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+        db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val disk = DiskChapterStorage(File(tempFolder.root, "chapter_store"))
+        val audio = AudioCacheStore(File(tempFolder.root, "audio_cache"))
+        versionStore = ChapterVersionStore(db, disk, audio)
+        memoryStore = NovelMemoryStore(db.novelMemoryDao())
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    @Test
+    fun novelMemoryStore_andPromptBuilder_injectsGlobalAndBookMemoryIntoAiTranslator() = runBlocking {
+        val mem = NovelMemoryEntity(
+            novelId = "n1",
+            genre = "Mạt thế, Trọng sinh",
+            styleGuide = "Dịch mượt, xưng cô/hắn",
+            storySummary = "Hạ Kiều trọng sinh trước ngày tận thế và mở khóa không gian tích trữ.",
+            characterNotes = "Hạ Kiều: nữ chính, xưng cô",
+            customSystemPrompt = "Giữ nguyên tên riêng Hán Việt."
+        )
+        memoryStore.save(mem)
+        val loaded = memoryStore.get("n1")
+        assertNotNull(loaded)
+        assertEquals("Mạt thế, Trọng sinh", loaded!!.genre)
+
+        val extra = NovelMemoryPromptBuilder.build("Global rule: tự nhiên.", loaded)
+        var capturedSystemPrompt = ""
+        val translator = AiTranslator(
+            targetLanguage = "Vietnamese",
+            extraSystemPrompt = extra
+        ) { system, _ ->
+            capturedSystemPrompt = system
+            """{"paragraphs": ["Đau quá!"], "new_terms": []}"""
+        }
+
+        val reply = translator.translate(listOf("好痛！"), emptyList())
+        assertEquals(listOf("Đau quá!"), reply.paragraphs)
+        assertTrue(capturedSystemPrompt.contains("Global rule: tự nhiên."))
+        assertTrue(capturedSystemPrompt.contains("Mạt thế, Trọng sinh"))
+        assertTrue(capturedSystemPrompt.contains("Hạ Kiều trọng sinh"))
+        assertTrue(capturedSystemPrompt.contains("Giữ nguyên tên riêng Hán Việt."))
+    }
+
+    @Test
+    fun novelMemoryUpdater_generatesMemoryAndPreservesCustomPrompt() = runBlocking {
+        db.novelDao().insertNovel(
+            NovelEntity(
+                id = "n2",
+                title = "末世囤货",
+                author = "张穆九",
+                coverUrl = null,
+                description = "重生到末世当天开启空间囤货。",
+                source = "biquge.tw",
+                status = "Completed",
+                totalChapters = 1
+            )
+        )
+        db.chapterDao().insertChapters(
+            listOf(ChapterEntity("c1", "n2", 1, "第1章 重生", "https://biquge.tw/1.html"))
+        )
+        versionStore.saveOriginal(
+            novelId = "n2",
+            chapterId = "c1",
+            title = "第1章 重生",
+            content = "贺乔重生回到末世前夕。",
+            provenance = ChapterVersionProvenance.FRESH_INGESTION,
+            makeActiveIfNone = true
+        )
+        memoryStore.save(NovelMemoryEntity(novelId = "n2", customSystemPrompt = "Keep my custom rule"))
+
+        val fakeGateway = object : LlmGateway {
+            override fun isConfigured(): Boolean = true
+            override suspend fun complete(systemPrompt: String, userPrompt: String): String =
+                """{"genre":"Mạt thế","styleGuide":"Nhịp nhanh","storySummary":"Hạ Kiều trọng sinh.","characterNotes":"Hạ Kiều: nữ chính"}"""
+        }
+
+        val updater = NovelMemoryUpdater(fakeGateway, memoryStore, versionStore, db)
+        val res = updater.generateOrUpdate("n2", "Vietnamese")
+        assertTrue(res is NovelMemoryUpdater.UpdateResult.Success)
+        val saved = memoryStore.get("n2")!!
+        assertEquals("Mạt thế", saved.genre)
+        assertEquals("Keep my custom rule", saved.customSystemPrompt)
+    }
+
+    @Test
+    fun settingsLlmGateway_retriesOn429RateLimit() = runBlocking {
+        var attempts = 0
+        val settings = TranslationSettings(context)
+        val gateway = SettingsLlmGateway(
+            settings = settings,
+            maxRetries = 2,
+            initialBackoffMs = 1L,
+            delayFn = { /* no-op in test */ },
+            invoker = { _, _ ->
+                attempts++
+                if (attempts < 3) throw RuntimeException("HTTP 429 rate-limit exceeded")
+                "OK"
+            }
+        )
+
+        val result = gateway.complete("sys", "usr")
+        assertEquals("OK", result)
+        assertEquals(3, attempts)
+    }
+
+    @Test
+    fun ingestionCoordinator_invalidatesSiteProfileAfterConsecutiveFailures() = runBlocking {
+        val profileStore = SiteProfileStore(db.siteProfileDao())
+        val coordinator = IngestionCoordinator(
+            profileStore = profileStore,
+            extractionEngine = DomExtractionEngine(),
+            invalidationThreshold = 3
+        )
+        val saved = coordinator.saveAndRegisterProfile(
+            SiteProfile(domain = "broken.test", verificationStatus = SiteProfileStatus.VERIFIED)
+        )
+
+        assertFalse(coordinator.recordExtractionFailure(saved))
+        assertFalse(coordinator.recordExtractionFailure(saved))
+        assertTrue(coordinator.recordExtractionFailure(saved))
+
+        val reloaded = profileStore.getForDomain("broken.test")
+        assertEquals(SiteProfileStatus.INVALIDATED, reloaded?.verificationStatus)
+    }
+}

@@ -1,6 +1,8 @@
 package com.abhinavxt.novelforge.data.translation
 
 import com.abhinavxt.novelforge.data.UserFacingException
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryPromptBuilder
+import com.abhinavxt.novelforge.data.ai.memory.NovelMemoryStore
 import com.abhinavxt.novelforge.data.database.ChapterOriginalEntity
 import com.abhinavxt.novelforge.data.database.GlossaryTermEntity
 import com.abhinavxt.novelforge.data.database.TranslationDao
@@ -34,6 +36,7 @@ class TranslationManager(
     private val dao: TranslationDao,
     private val settings: TranslationSettings?,
     private val versionStore: ChapterVersionStore? = null,
+    private val memoryStore: NovelMemoryStore? = null,
     private val translatorFor: (suspend (novelId: String, sample: String) -> Pair<ChapterTranslator, String>)? = null
 ) {
     /** One lock per chapter, so the reader and the background job never pay for the same chapter twice. */
@@ -260,10 +263,12 @@ class TranslationManager(
             }
             TranslationEngine.AI -> {
                 AiCompletions.check(config)
+                val memory = memoryStore?.get(novelId)
+                val extraPrompt = NovelMemoryPromptBuilder.build(config.customSystemPrompt, memory)
                 // One client per chapter, closed once the chapter is done.
                 val translator = ChapterTranslator { paragraphs, glossary ->
                     AiCompletions.use(config) { complete ->
-                        AiTranslator(config.targetLanguageName, complete).translate(paragraphs, glossary)
+                        AiTranslator(config.targetLanguageName, extraPrompt, complete).translate(paragraphs, glossary)
                     }
                 }
                 translator to ENGINE_AI

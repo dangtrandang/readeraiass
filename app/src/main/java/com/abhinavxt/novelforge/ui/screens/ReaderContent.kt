@@ -706,7 +706,29 @@ internal fun ReaderContent(
                         ttsState = ttsState,
                         estimatedMinutesLeft = dynamicMinutesLeft,
                         onBackClick = onBackClick,
-                        onTTSClick = onToggleTTSControls,
+                        onTTSClick = {
+                            if (!showTTSControls && (ttsState == TTSState.IDLE || ttsState == TTSState.ERROR)) {
+                                val startPara = if (settings.readingMode == ReadingMode.SCROLL) {
+                                    (listState.firstVisibleItemIndex - activeSegment.startIndex)
+                                        .coerceIn(0, (activeSegment.paragraphs.size - 1).coerceAtLeast(0))
+                                } else 0
+                                ttsManager.speakText(
+                                    text = activeSegment.content,
+                                    startFromParagraph = startPara,
+                                    novelTitle = chapter.novelTitle,
+                                    chapterTitle = activeSegment.title,
+                                    coverUrl = chapter.novelCoverUrl,
+                                    novelId = novelId,
+                                    chapterId = activeSegment.chapterId,
+                                    chapterNumber = activeSegment.number
+                                ) {
+                                    if (canGoNext) {
+                                        onNextChapterWithRetry()
+                                    }
+                                }
+                            }
+                            onToggleTTSControls()
+                        },
                         onFindClick = {
                             findActive = true
                             isImmersive = false

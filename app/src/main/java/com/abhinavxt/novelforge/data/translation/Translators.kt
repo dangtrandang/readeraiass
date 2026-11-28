@@ -45,6 +45,7 @@ fun interface ChapterTranslator {
  */
 class AiTranslator(
     private val targetLanguage: String,
+    private val extraSystemPrompt: String = "",
     private val complete: suspend (system: String, user: String) -> String?
 ) : ChapterTranslator {
 
@@ -60,7 +61,10 @@ class AiTranslator(
 
     private suspend fun translateBatch(batch: List<String>, terms: MutableList<Term>, found: MutableList<Term>): List<String> {
         val glossary = Glossary.relevant(batch.joinToString("\n"), terms)
-        val reply = complete(TranslationText.systemPrompt(targetLanguage), TranslationText.userMessage(batch, glossary))
+        val reply = complete(
+            TranslationText.systemPrompt(targetLanguage, extraSystemPrompt),
+            TranslationText.userMessage(batch, glossary)
+        )
             ?.let { TranslationText.parseReply(it, batch.size) }
         if (reply == null) {
             if (batch.size == 1) throw UserFacingException("The translator's reply didn't match the chapter. Try again, or try another model.")

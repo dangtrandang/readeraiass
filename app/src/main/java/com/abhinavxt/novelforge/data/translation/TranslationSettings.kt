@@ -36,7 +36,9 @@ data class TranslationConfig(
     val apiKey: String = "",
     val customUrl: String = "",
     /** BCP 47 tag of the language to translate into. */
-    val targetLanguage: String = "en"
+    val targetLanguage: String = "en",
+    /** Optional user-defined global system prompt appended to AI translation prompts. */
+    val customSystemPrompt: String = ""
 ) {
     val targetLanguageName: String
         get() = Locale.forLanguageTag(targetLanguage).getDisplayLanguage(Locale.ENGLISH).ifEmpty { targetLanguage }
@@ -105,7 +107,8 @@ class TranslationSettings(
             model = prefs.getString(KEY_MODEL + provider.name, null) ?: provider.defaultModel,
             apiKey = loadApiKey(provider),
             customUrl = prefs.getString(KEY_CUSTOM_URL, null).orEmpty(),
-            targetLanguage = prefs.getString(KEY_TARGET, null) ?: "en"
+            targetLanguage = prefs.getString(KEY_TARGET, null) ?: "en",
+            customSystemPrompt = prefs.getString(KEY_CUSTOM_SYSTEM_PROMPT, null).orEmpty()
         )
     }
 
@@ -145,6 +148,8 @@ class TranslationSettings(
 
     fun setTargetLanguage(tag: String) = save { putString(KEY_TARGET, tag) }
 
+    fun setCustomSystemPrompt(prompt: String) = save { putString(KEY_CUSTOM_SYSTEM_PROMPT, prompt.trim()) }
+
     private fun save(edit: android.content.SharedPreferences.Editor.() -> Unit) {
         prefs.edit().apply(edit).apply()
         _config.value = load()
@@ -161,5 +166,6 @@ class TranslationSettings(
         private const val SECRET_API_KEY_PREFIX = "translation_api_key_"
         private const val KEY_CUSTOM_URL = "custom_url"
         private const val KEY_TARGET = "target_language"
+        private const val KEY_CUSTOM_SYSTEM_PROMPT = "custom_system_prompt"
     }
 }
